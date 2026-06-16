@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教材 · 数据可视化教学平台</title>
+    <style>
+        :root{--primary:#7b2ff7;--primary-dark:#5a1fc9;--cyan:#00d4ff;--pink:#ff6ec7;--orange:#ffb347;--green:#00d46a;--bg:#0a0a1a;--bg-card:#12122a;--bg-card-hover:#1a1a3a;--text:#e0e0f0;--text-muted:#8888aa;--border:#2a2a4a;--grad-nav:linear-gradient(135deg,#0f0c29,#302b63,#24243e);--grad-accent:linear-gradient(135deg,#00d4ff,#7b2ff7,#ff6ec7);--shadow:0 8px 32px rgba(0,0,0,0.4);--radius:16px;--radius-sm:10px;--success:#00d46a;--error:#ff4757}
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Microsoft YaHei','PingFang SC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+        /* ===== 页面平滑过渡 ===== */
+        body.page-in { animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .page-overlay {
+            position: fixed; inset: 0; z-index: 9999;
+            background: #0a0a1a;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .page-overlay.active { opacity: 1; pointer-events: all; }
+
+        /* ===== 顶部导航栏（和主页一致） ===== */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            z-index: 100;
+            box-shadow: 0 2px 20px rgba(15, 12, 41, 0.3);
+        }
+
+        .navbar .brand {
+            font-size: 20px;
+            font-weight: 900;
+            color: #fff;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .navbar .brand span {
+            font-weight: 300;
+            font-size: 14px;
+            -webkit-text-fill-color: rgba(255, 255, 255, 0.4);
+            margin-left: 8px;
+        }
+
+        .navbar .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .navbar .nav-links a {
+            color: rgba(255, 255, 255, 0.7);
+            text-decoration: none;
+            font-size: 14px;
+            padding: 8px 18px;
+            border-radius: 6px;
+            transition: all 0.25s;
+        }
+        .navbar .nav-links a:hover,
+        .navbar .nav-links a.active {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .navbar .nav-links a.active {
+            background: rgba(123, 47, 247, 0.35);
+        }
+
+        .navbar .profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 8px;
+            transition: background 0.25s;
+        }
+        .navbar .profile:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .navbar .profile .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #7b2ff7, #ff6ec7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: #fff;
+            font-weight: bold;
+        }
+
+        /* ===== 主体布局（完全填充导航栏下方） ===== */
+        .main-wrapper {
+            height: calc(100vh - 60px);
+            margin-top: 60px;
+            display: flex;
+            background: var(--bg);
+        }
+
+        /* ===== 四个均分板块 ===== */
+        .grid-4 {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0;
+        }
+
+        .chapter-card {
+            overflow: hidden;
+            border-right: 1px solid var(--border);
+            cursor: pointer;
+            position: relative;
+        }
+        .chapter-card:last-child {
+            border-right: none;
+        }
+
+        /* 图片容器 */
+        .chapter-card .img-wrap {
+            height: calc(100vh - 60px);
+            width: 100%;
+            background: var(--bg-card);
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .chapter-card .img-wrap .placeholder {
+            color: var(--text-muted);
+            font-size: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            z-index: 2;
+            position: relative;
+        }
+        .chapter-card .img-wrap .placeholder .icon {
+            font-size: 36px;
+            opacity: 0.4;
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .chapter-card:hover .img-wrap .placeholder .icon {
+            transform: scale(1.2);
+        }
+
+        /* 图片本身 — 悬停放大效果 */
+        .chapter-card .img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .chapter-card:hover .img-wrap img {
+            transform: scale(1.15);
+        }
+
+        /* ===== 登录面板（与教学网站一致） ===== */
+        .overlay {
+            position: fixed; inset: 0; z-index: 500;
+            background: rgba(0,0,0,0.65);
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.35s;
+        }
+        .overlay.open { opacity: 1; pointer-events: auto; }
+
+        .side-panel {
+            position: fixed; top: 0; right: -400px;
+            width: 380px; height: 100vh; z-index: 501;
+            background: var(--bg-card);
+            box-shadow: -8px 0 40px rgba(0,0,0,0.15);
+            transition: right 0.4s cubic-bezier(0.22,1,0.36,1);
+            display: flex; flex-direction: column;
+            padding: 32px 28px;
+        }
+        .side-panel.open { right: 0; }
+
+        .side-panel .close-btn {
+            align-self: flex-end;
+            width: 36px; height: 36px;
+            border: none; background: var(--border);
+            border-radius: 50%; cursor: pointer;
+            font-size: 18px; color: var(--text-muted);
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s;
+        }
+        .side-panel .close-btn:hover { background: #e0e0e0; color: #333; }
+
+        .side-panel .panel-title { font-size: 22px; font-weight: 700; color: #fff; margin: 24px 0 4px; }
+        .side-panel .panel-sub { font-size: 13px; color: var(--text-muted); }
+
+        .side-panel .form-group { margin-bottom: 16px; }
+        .side-panel .form-group label {
+            display: block; font-size: 13px; font-weight: 600;
+            color: var(--text-muted); margin-bottom: 5px;
+        }
+        .side-panel .form-group input {
+            width: 100%; padding: 11px 14px;
+            border: 1.5px solid var(--border); border-radius: 10px;
+            font-size: 14px; transition: border-color 0.25s;
+            outline: none; font-family: inherit;
+            background: rgba(255,255,255,0.06);
+            color: var(--text);
+        }
+        .side-panel .form-group input:focus {
+            border-color: #7b2ff7;
+            box-shadow: 0 0 0 3px rgba(123,47,247,0.1);
+        }
+
+        .side-panel .submit-btn {
+            width: 100%; padding: 12px;
+            border: none; border-radius: 10px;
+            background: linear-gradient(135deg, #7b2ff7, #00d4ff);
+            color: #fff; font-size: 15px; font-weight: 600;
+            cursor: pointer; transition: opacity 0.25s;
+            font-family: inherit; margin-top: 4px;
+        }
+        .side-panel .submit-btn:hover { opacity: 0.9; }
+
+        .side-panel .toggle-auth { text-align: center; margin-top: 14px; font-size: 13px; color: var(--text-muted); }
+        .side-panel .toggle-auth a {
+            color: #7b2ff7; text-decoration: none; font-weight: 600; cursor: pointer;
+        }
+        .side-panel .toggle-auth a:hover { text-decoration: underline; }
+
+        .side-panel .err-msg { color: #e74c3c; font-size: 12px; margin-top: 10px; text-align: center; min-height: 18px; }
+
+        .user-info {
+            display: none; flex-direction: column; align-items: center;
+            justify-content: center; flex: 1; text-align: center;
+        }
+        .user-info .big-avatar {
+            width: 72px; height: 72px; border-radius: 50%;
+            background: linear-gradient(135deg, #7b2ff7, #ff6ec7);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px; color: #fff; font-weight: bold; margin-bottom: 16px;
+        }
+        .user-info .user-name { font-size: 20px; font-weight: 700; color: var(--text); }
+        .user-info .user-account { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+        .user-info .logout-btn {
+            margin-top: 24px; padding: 10px 36px;
+            border: 1.5px solid var(--border); border-radius: 10px;
+            background: var(--bg-card-hover); cursor: pointer;
+            font-size: 13px; color: var(--text-muted); font-family: inherit;
+            transition: all 0.2s;
+        }
+        .user-info .logout-btn:hover { border-color: #e74c3c; color: #e74c3c; }
+
+        /* 统一文字悬浮层 — 从下方1/4处开始 */
+        .chapter-card .text-overlay {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            top: 75%;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            padding: 0 24px 32px;
+            pointer-events: none;
+            background: linear-gradient(transparent, rgba(0,0,0,0.4) 60%, rgba(0,0,0,0.7));
+            transition: all 0.3s;
+        }
+        .chapter-card:hover .text-overlay {
+            background: linear-gradient(transparent, rgba(0,0,0,0.5) 60%, rgba(0,0,0,0.8));
+        }
+
+        .chapter-card .text-overlay .chapter-label {
+            font-size: clamp(22px, 3vw, 32px);
+            font-weight: 900;
+            color: rgba(255, 255, 255, 0.95);
+            text-shadow: 0 2px 20px rgba(0, 0, 0, 0.5);
+            letter-spacing: 4px;
+            transition: all 0.3s;
+        }
+        .chapter-card:hover .text-overlay .chapter-label {
+            color: #fff;
+            transform: translateY(-2px);
+            text-shadow: 0 4px 30px rgba(0, 0, 0, 0.6);
+        }
+
+        .chapter-card .text-overlay .chapter-subtitle {
+            font-size: clamp(12px, 1.2vw, 15px);
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 6px;
+            text-shadow: 0 1px 12px rgba(0, 0, 0, 0.4);
+            letter-spacing: 1px;
+            transition: all 0.3s;
+        }
+        .chapter-card:hover .text-overlay .chapter-subtitle {
+            color: rgba(255, 255, 255, 0.95);
+            transform: translateY(-2px);
+        }
+
+        /* 响应式 */
+        @media (max-width: 1100px) {
+            .grid-4 { grid-template-columns: repeat(2, 1fr); }
+            .chapter-card .img-wrap { height: calc(50vh - 30px); }
+        }
+        @media (max-width: 640px) {
+            .grid-4 { grid-template-columns: 1fr; }
+            .chapter-card .img-wrap { height: calc(25vh - 15px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-overlay" id="pageOverlay"></div>
+
+    <!-- ===== 导航栏（和主页完全一致） ===== -->
+    <nav class="navbar">
+        <div class="brand">
+            数据可视化
+            <span>教学平台</span>
+        </div>
+        <div class="nav-links">
+            <a href="教材.html" class="active">教材</a>
+            <a href="实验.html">实验</a>
+            <a href="贴吧.html">贴吧</a>
+            <a href="教学网站.html">学习中心</a>
+        </div>
+        <div class="profile" id="profileBtn">
+            <div class="avatar">S</div>
+            <span>个人中心</span>
+        </div>
+    </nav>
+
+    <!-- ===== 侧边登录面板 ===== -->
+    <div class="overlay" id="overlay"></div>
+    <div class="side-panel" id="sidePanel">
+        <button class="close-btn" id="closePanel">&#10005;</button>
+
+        <div id="authFormContainer">
+            <div class="panel-title" id="authTitle">登录</div>
+            <div class="panel-sub" id="authSub">登录账号以同步学习进度</div>
+
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" id="usernameInput" placeholder="请输入用户名">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="passwordInput" placeholder="请输入密码">
+            </div>
+            <div class="form-group" id="confirmGroup" style="display:none;">
+                <label>确认密码</label>
+                <input type="password" id="confirmInput" placeholder="请再次输入密码">
+            </div>
+
+            <button class="submit-btn" id="submitBtn">登 录</button>
+            <div class="err-msg" id="errMsg"></div>
+            <div class="toggle-auth" id="toggleAuth">
+                还没有账号？<a id="toggleLink">立即注册</a>
+            </div>
+        </div>
+
+        <div class="user-info" id="userInfo">
+            <div class="big-avatar" id="userAvatar">S</div>
+            <div class="user-name" id="userDisplayName">用户</div>
+            <div class="user-account" id="userAccount">@user</div>
+            <button class="logout-btn" id="logoutBtn">退出登录</button>
+        </div>
+    </div>
+
+    <!-- ===== 主体 ===== -->
+    <div class="main-wrapper">
+
+        <div class="grid-4">
+
+            <!-- 第一 -->
+            <div class="chapter-card" onclick="window.open('教材资源/第一章-可视化原理.pdf')">
+                <div class="img-wrap">
+                    <img src="教材资源/可视化原理.png" alt="第一章">
+                    <div class="text-overlay">
+                        <div class="chapter-label">第一章</div>
+                        <div class="chapter-subtitle">可视化原理</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 第二 -->
+            <div class="chapter-card" onclick="window.open('教材资源/第二章-进阶可视化量表.pdf')">
+                <div class="img-wrap">
+                    <img src="教材资源/进阶可视化量表.png" alt="第二章">
+                    <div class="text-overlay">
+                        <div class="chapter-label">第二章</div>
+                        <div class="chapter-subtitle">进阶可视化量表</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 第三 -->
+            <div class="chapter-card" onclick="window.open('教材资源/第三章-绘制可视化图表.pdf')">
+                <div class="img-wrap">
+                    <img src="教材资源/绘制可视化图表.png" alt="第三章">
+                    <div class="text-overlay">
+                        <div class="chapter-label">第三章</div>
+                        <div class="chapter-subtitle">绘制可视化图表</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 第四 -->
+            <div class="chapter-card" onclick="window.open('教材资源/第四章-使用AI工具绘制可视化.pdf')">
+                <div class="img-wrap">
+                    <img src="教材资源/使用AI工具绘制可视化.png" alt="第四章">
+                    <div class="text-overlay">
+                        <div class="chapter-label">第四章</div>
+                        <div class="chapter-subtitle">使用AI工具绘制可视化</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        // ===== 用户系统 =====
+        const USERS_KEY = 'viz_users';
+        const CURRENT_USER_KEY = 'viz_current_user';
+
+        function getUsers() {
+            try { return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; }
+            catch { return {}; }
+        }
+        function saveUsers(users) { localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
+        function getCurrentUser() { return localStorage.getItem(CURRENT_USER_KEY); }
+        function setCurrentUser(username) {
+            if (username) localStorage.setItem(CURRENT_USER_KEY, username);
+            else localStorage.removeItem(CURRENT_USER_KEY);
+        }
+
+        const profileBtn = document.getElementById('profileBtn');
+        const sidePanel = document.getElementById('sidePanel');
+        const overlay = document.getElementById('overlay');
+        const closePanel = document.getElementById('closePanel');
+        const authFormContainer = document.getElementById('authFormContainer');
+        const userInfo = document.getElementById('userInfo');
+        const authTitle = document.getElementById('authTitle');
+        const authSub = document.getElementById('authSub');
+        const usernameInput = document.getElementById('usernameInput');
+        const passwordInput = document.getElementById('passwordInput');
+        const confirmGroup = document.getElementById('confirmGroup');
+        const confirmInput = document.getElementById('confirmInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const errMsg = document.getElementById('errMsg');
+        const toggleLink = document.getElementById('toggleLink');
+        const userAvatar = document.getElementById('userAvatar');
+        const userDisplayName = document.getElementById('userDisplayName');
+        const userAccount = document.getElementById('userAccount');
+        const logoutBtn = document.getElementById('logoutBtn');
+
+        let isRegisterMode = false;
+
+        function setMode(register) {
+            isRegisterMode = register;
+            if (register) {
+                authTitle.textContent = '注册';
+                authSub.textContent = '创建账号，开启学习之旅';
+                submitBtn.textContent = '注 册';
+                document.getElementById('toggleAuth').innerHTML = '已有账号？<a id="toggleLink">返回登录</a>';
+                confirmGroup.style.display = 'block';
+            } else {
+                authTitle.textContent = '登录';
+                authSub.textContent = '登录账号以同步学习进度';
+                submitBtn.textContent = '登 录';
+                document.getElementById('toggleAuth').innerHTML = '还没有账号？<a id="toggleLink">立即注册</a>';
+                confirmGroup.style.display = 'none';
+            }
+            errMsg.textContent = '';
+            document.getElementById('toggleLink').addEventListener('click', function(e) {
+                e.preventDefault();
+                setMode(!isRegisterMode);
+            });
+        }
+
+        function handleSubmit() {
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value;
+            if (!username || !password) { errMsg.textContent = '请填写用户名和密码'; return; }
+            if (username.length < 2) { errMsg.textContent = '用户名至少2个字符'; return; }
+
+            const users = getUsers();
+
+            if (isRegisterMode) {
+                if (password !== confirmInput.value) { errMsg.textContent = '两次密码输入不一致'; return; }
+                if (password.length < 3) { errMsg.textContent = '密码至少3个字符'; return; }
+                if (users[username]) { errMsg.textContent = '用户名已存在，请直接登录'; return; }
+                users[username] = { password, created: Date.now() };
+                saveUsers(users);
+            } else {
+                if (!users[username]) { errMsg.textContent = '用户不存在，请先注册'; return; }
+                if (users[username].password !== password) { errMsg.textContent = '密码错误'; return; }
+            }
+
+            setCurrentUser(username);
+            usernameInput.value = ''; passwordInput.value = ''; confirmInput.value = '';
+            errMsg.textContent = '';
+            updateUserUI();
+        }
+
+        function updateUserUI() {
+            const currentUser = getCurrentUser();
+            if (currentUser) {
+                authFormContainer.style.display = 'none';
+                userInfo.style.display = 'flex';
+                userAvatar.textContent = currentUser.charAt(0).toUpperCase();
+                userDisplayName.textContent = currentUser;
+                userAccount.textContent = '@' + currentUser;
+                document.querySelector('.navbar .avatar').textContent = currentUser.charAt(0).toUpperCase();
+            } else {
+                authFormContainer.style.display = 'block';
+                userInfo.style.display = 'none';
+                document.querySelector('.navbar .avatar').textContent = 'S';
+                setMode(false);
+            }
+        }
+
+        function openPanel() {
+            if (!getCurrentUser()) setMode(false);
+            sidePanel.classList.add('open'); overlay.classList.add('open');
+        }
+        function closePanelFn() {
+            sidePanel.classList.remove('open'); overlay.classList.remove('open');
+            errMsg.textContent = '';
+        }
+
+        profileBtn.addEventListener('click', openPanel);
+        closePanel.addEventListener('click', closePanelFn);
+        overlay.addEventListener('click', closePanelFn);
+        submitBtn.addEventListener('click', handleSubmit);
+        document.getElementById('toggleLink').addEventListener('click', function(e) {
+            e.preventDefault();
+            setMode(!isRegisterMode);
+        });
+        logoutBtn.addEventListener('click', function() {
+            setCurrentUser(null);
+            updateUserUI();
+            closePanelFn();
+        });
+        passwordInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleSubmit(); });
+        confirmInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleSubmit(); });
+
+        updateUserUI();
+
+        // ===== 页面平滑过渡 =====
+        document.body.classList.add('page-in');
+        var pageOverlay = document.getElementById('pageOverlay');
+        document.querySelectorAll('.nav-links a, .brand').forEach(function(el) {
+            var href = el.getAttribute('href');
+            if (href && !href.startsWith('#') && href !== '' && !href.startsWith('http')) {
+                el.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    pageOverlay.classList.add('active');
+                    setTimeout(function() { window.location.href = href; }, 250);
+                });
+            }
+        });
+    </script>
+</body>
+</html>

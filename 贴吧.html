@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>贴吧 · 数据可视化教学平台</title>
+    <style>
+        :root{--primary:#7b2ff7;--primary-dark:#5a1fc9;--cyan:#00d4ff;--pink:#ff6ec7;--orange:#ffb347;--green:#00d46a;--bg:#0a0a1a;--bg-card:#12122a;--bg-card-hover:#1a1a3a;--text:#e0e0f0;--text-muted:#8888aa;--border:#2a2a4a;--border-light:#3a3a5a;--grad-nav:linear-gradient(135deg,#0f0c29,#302b63,#24243e);--grad-accent:linear-gradient(135deg,#00d4ff,#7b2ff7,#ff6ec7);--shadow:0 8px 32px rgba(0,0,0,0.4);--radius:16px;--radius-sm:10px;--success:#00d46a;--error:#ff4757}
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; min-height: 100vh; background: #0a0a1a; }
+
+        /* ===== 页面平滑过渡 ===== */
+        body.page-in { animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .page-overlay {
+            position: fixed; inset: 0; z-index: 9999;
+            background: #0a0a1a;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .page-overlay.active { opacity: 1; pointer-events: all; }
+
+        /* ===== 导航栏 ===== */
+        .navbar {
+            position: fixed; top: 0; left: 0; width: 100%; height: 60px;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 32px; z-index: 100;
+            box-shadow: 0 2px 20px rgba(15,12,41,0.3);
+        }
+        .navbar .brand {
+            font-size: 20px; font-weight: 900; color: #fff; letter-spacing: 2px;
+            background: linear-gradient(90deg, #00d4ff, #7b2ff7, #ff6ec7);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .navbar .brand span {
+            font-weight: 300; font-size: 14px;
+            -webkit-text-fill-color: rgba(255,255,255,0.4); margin-left: 8px;
+        }
+        .navbar .nav-links { display: flex; align-items: center; gap: 6px; }
+        .navbar .nav-links a {
+            color: rgba(255,255,255,0.7); text-decoration: none; font-size: 14px;
+            padding: 8px 18px; border-radius: 6px; transition: all 0.25s;
+        }
+        .navbar .nav-links a:hover,
+        .navbar .nav-links a.active { color: #fff; background: rgba(255,255,255,0.1); }
+        .navbar .nav-links a.active { background: rgba(123,47,247,0.35); }
+        .navbar .profile {
+            display: flex; align-items: center; gap: 10px;
+            color: rgba(255,255,255,0.8); font-size: 14px; cursor: pointer;
+            padding: 6px 12px; border-radius: 8px; transition: background 0.25s;
+        }
+        .navbar .profile:hover { background: rgba(255,255,255,0.1); }
+        .navbar .profile .avatar {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: linear-gradient(135deg, #7b2ff7, #ff6ec7);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; color: #fff; font-weight: bold;
+        }
+
+        /* ===== 登录面板 ===== */
+        .overlay {
+            position: fixed; inset: 0; z-index: 500;
+            background: rgba(0,0,0,0.65);
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.35s;
+        }
+        .overlay.open { opacity: 1; pointer-events: auto; }
+
+        .side-panel {
+            position: fixed; top: 0; right: -400px;
+            width: 380px; height: 100vh; z-index: 501;
+            background: var(--bg-card);
+            box-shadow: -8px 0 40px rgba(0,0,0,0.15);
+            transition: right 0.4s cubic-bezier(0.22,1,0.36,1);
+            display: flex; flex-direction: column;
+            padding: 32px 28px;
+        }
+        .side-panel.open { right: 0; }
+
+        .side-panel .close-btn {
+            align-self: flex-end;
+            width: 36px; height: 36px;
+            border: none; background: var(--border);
+            border-radius: 50%; cursor: pointer;
+            font-size: 18px; color: var(--text-muted);
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s;
+        }
+        .side-panel .close-btn:hover { background: #e0e0e0; color: #333; }
+
+        .side-panel .panel-title { font-size: 22px; font-weight: 700; color: #fff; margin: 24px 0 4px; }
+        .side-panel .panel-sub { font-size: 13px; color: var(--text-muted); }
+
+        .side-panel .form-group { margin-bottom: 16px; }
+        .side-panel .form-group label {
+            display: block; font-size: 13px; font-weight: 600;
+            color: var(--text-muted); margin-bottom: 5px;
+        }
+        .side-panel .form-group input {
+            width: 100%; padding: 11px 14px;
+            border: 1.5px solid var(--border); border-radius: 10px;
+            font-size: 14px; transition: border-color 0.25s;
+            outline: none; font-family: inherit;
+            background: rgba(255,255,255,0.06);
+            color: var(--text);
+        }
+        .side-panel .form-group input:focus {
+            border-color: #7b2ff7;
+            box-shadow: 0 0 0 3px rgba(123,47,247,0.1);
+        }
+
+        .side-panel .submit-btn {
+            width: 100%; padding: 12px;
+            border: none; border-radius: 10px;
+            background: linear-gradient(135deg, #7b2ff7, #00d4ff);
+            color: #fff; font-size: 15px; font-weight: 600;
+            cursor: pointer; transition: opacity 0.25s;
+            font-family: inherit; margin-top: 4px;
+        }
+        .side-panel .submit-btn:hover { opacity: 0.9; }
+
+        .side-panel .toggle-auth { text-align: center; margin-top: 14px; font-size: 13px; color: var(--text-muted); }
+        .side-panel .toggle-auth a {
+            color: #7b2ff7; text-decoration: none; font-weight: 600; cursor: pointer;
+        }
+        .side-panel .toggle-auth a:hover { text-decoration: underline; }
+
+        .side-panel .err-msg { color: #e74c3c; font-size: 12px; margin-top: 10px; text-align: center; min-height: 18px; }
+
+        .user-info {
+            display: none; flex-direction: column; align-items: center;
+            justify-content: center; flex: 1; text-align: center;
+        }
+        .user-info .big-avatar {
+            width: 72px; height: 72px; border-radius: 50%;
+            background: linear-gradient(135deg, #7b2ff7, #ff6ec7);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px; color: #fff; font-weight: bold; margin-bottom: 16px;
+        }
+        .user-info .user-name { font-size: 20px; font-weight: 700; color: var(--text); }
+        .user-info .user-account { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+        .user-info .logout-btn {
+            margin-top: 24px; padding: 10px 36px;
+            border: 1.5px solid var(--border); border-radius: 10px;
+            background: var(--bg-card-hover); cursor: pointer;
+            font-size: 13px; color: var(--text-muted); font-family: inherit;
+            transition: all 0.2s;
+        }
+        .user-info .logout-btn:hover { border-color: #e74c3c; color: #e74c3c; }
+
+        /* ===== 主体 ===== */
+        .main-wrapper { margin-top: 60px; height: calc(100vh - 60px); display: flex; }
+        .bg-wrap {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0;
+            background: #1a1a2e;
+        }
+        .content-split { width: 100%; height: 100%; position: relative; z-index: 1; }
+
+        /* ---- 右侧论坛 ---- */
+        .forum-panel {
+            position: absolute; inset: 0;
+            display: flex; flex-direction: column;
+            padding: 24px 24px 24px calc(100% / 3 + 8px);
+        }
+        .forum-panel .forum-header {
+            color: #fff; margin-bottom: 16px; display: flex;
+            align-items: center; justify-content: space-between;
+        }
+        .forum-panel .forum-header h2 {
+            font-size: 20px; font-weight: 700; text-shadow: 0 2px 12px rgba(0,0,0,0.3);
+        }
+        .forum-panel .forum-header .role-hint {
+            font-size: 13px; opacity: 0.7;
+        }
+        .forum-panel .forum-header .role-hint strong {
+            color: #7b2ff7; opacity: 1;
+        }
+
+        /* 消息列表 */
+        .forum-panel .message-feed {
+            flex: 1; overflow-y: auto;
+            padding-right: 8px;
+        }
+        .forum-panel .message-feed::-webkit-scrollbar { width: 4px; }
+        .forum-panel .message-feed::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.2); border-radius: 4px;
+        }
+
+        /* 消息卡片 */
+        .message-card {
+            display: flex; gap: 12px; margin-bottom: 14px;
+            animation: msgIn 0.3s ease;
+        }
+        @keyframes msgIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .message-card .role-badge {
+            flex-shrink: 0; width: 40px; height: 40px;
+            border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; font-size: 14px; font-weight: 900;
+            color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        .message-card .msg-body {
+            flex: 1; background: rgba(255,255,255,0.08);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border-radius: 14px; padding: 12px 16px;
+            border: 1px solid rgba(255,255,255,0.06);
+            min-width: 0;
+        }
+        .message-card .msg-body .msg-meta {
+            display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+        }
+        .message-card .msg-body .msg-meta .msg-role {
+            font-size: 12px; font-weight: 700; color: #7b2ff7;
+        }
+        .message-card .msg-body .msg-meta .msg-user {
+            font-size: 12px; color: rgba(255,255,255,0.6);
+        }
+        .message-card .msg-body .msg-meta .msg-time {
+            font-size: 11px; color: rgba(255,255,255,0.3); margin-left: auto;
+        }
+        .message-card .msg-body .msg-text {
+            font-size: 14px; color: rgba(255,255,255,0.9); line-height: 1.6;
+            word-break: break-word;
+        }
+
+        /* 输入区 */
+        .forum-panel .input-area {
+            display: flex; gap: 10px; padding-top: 16px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+        .forum-panel .input-area textarea {
+            flex: 1; padding: 12px 16px; border: none; border-radius: 12px;
+            background: rgba(255,255,255,0.08);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            color: #fff; font-size: 14px; font-family: inherit; outline: none;
+            resize: none; min-height: 44px; max-height: 120px;
+            transition: background 0.25s;
+        }
+        .forum-panel .input-area textarea::placeholder { color: rgba(255,255,255,0.35); }
+        .forum-panel .input-area textarea:focus { background: rgba(255,255,255,0.12); }
+        .forum-panel .input-area .send-btn {
+            width: 60px; border: none; border-radius: 12px;
+            background: linear-gradient(135deg, #7b2ff7, #00d4ff);
+            color: #fff; font-size: 20px; cursor: pointer;
+            transition: opacity 0.25s; flex-shrink: 0;
+        }
+        .forum-panel .input-area .send-btn:hover { opacity: 0.85; }
+        .forum-panel .input-area .send-btn:disabled {
+            opacity: 0.3; cursor: not-allowed;
+        }
+
+        /* ---- 左侧悬浮层（身份选择） ---- */
+        .left-panel {
+            position: absolute; left: 24px; top: 24px; bottom: 24px;
+            width: calc(100% / 3 - 32px); max-width: 420px; min-width: 260px;
+            display: flex; flex-direction: column; padding: 28px 24px;
+            z-index: 2; border-radius: 24px;
+            background: rgba(0,0,0,0.35);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 16px 60px rgba(0,0,0,0.4);
+        }
+        .left-panel .text-section { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+        .left-panel .text-section .main-title {
+            font-size: clamp(24px,3.5vw,44px); font-weight: 900; color: #fff;
+            text-shadow: 0 4px 30px rgba(0,0,0,0.5); letter-spacing: 4px;
+            transition: all 0.4s;
+        }
+        .left-panel .text-section .main-desc {
+            font-size: clamp(12px,1.2vw,15px); color: rgba(255,255,255,0.65);
+            margin-top: 8px; line-height: 1.5;
+            text-shadow: 0 2px 12px rgba(0,0,0,0.3); transition: all 0.4s;
+        }
+        .left-panel .text-section .current-user {
+            font-size: 13px; color: rgba(255,255,255,0.4);
+            margin-top: 12px;
+        }
+
+        .left-panel .thumb-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+            height: 30%; min-height: 56px; max-height: 100px;
+        }
+        .left-panel .thumb-item {
+            border-radius: 14px; overflow: hidden; cursor: pointer;
+            border: 2.5px solid transparent; transition: all 0.3s;
+            background: rgba(255,255,255,0.08);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; font-weight: 900; color: rgba(255,255,255,0.3);
+        }
+        .left-panel .thumb-item:hover {
+            transform: translateY(-4px) scale(1.05);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+        }
+        .left-panel .thumb-item.active {
+            border-color: #7b2ff7;
+            box-shadow: 0 0 24px rgba(123,47,247,0.5);
+            color: #fff;
+        }
+
+        .left-panel .thumb-item img {
+            width: 100%; height: 100%; object-fit: cover;
+            transition: transform 0.3s;
+        }
+        .left-panel .thumb-item:hover img { transform: scale(1.1); }
+
+        /* 各角色颜色 */
+        .role-0 { color: #7b2ff7 !important; }
+        .role-1 { color: #00d4ff !important; }
+        .role-2 { color: #ff6ec7 !important; }
+        .role-3 { color: #ffb347 !important; }
+
+        /* ===== Toast 提示 ===== */
+        .toast {
+            position: fixed; bottom: 30px; left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            color: #fff; padding: 12px 28px;
+            border-radius: 12px; font-size: 14px;
+            z-index: 999; pointer-events: none;
+            animation: toastIn 0.35s ease;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(-50%) translateY(16px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        /* ===== 回复区域 ===== */
+        .reply-toggle {
+            display: inline-flex; align-items: center; gap: 4px;
+            margin-top: 8px; font-size: 12px;
+            color: rgba(255,255,255,0.4);
+            cursor: pointer; transition: color 0.2s; user-select: none;
+        }
+        .reply-toggle:hover { color: rgba(255,255,255,0.7); }
+
+        .replies-container {
+            margin-top: 10px; padding-top: 8px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+            display: none;
+        }
+        .replies-container.open { display: block; }
+
+        .reply-item {
+            display: flex; gap: 8px; padding: 6px 0;
+            animation: msgIn 0.25s ease;
+        }
+        .reply-item .reply-badge {
+            flex-shrink: 0; width: 28px; height: 28px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 900; color: #fff;
+        }
+        .reply-item .reply-content { flex: 1; min-width: 0; }
+        .reply-item .reply-meta {
+            display: flex; align-items: center; gap: 6px; margin-bottom: 2px;
+        }
+        .reply-item .reply-meta .reply-username {
+            font-size: 12px; color: rgba(255,255,255,0.6);
+        }
+        .reply-item .reply-meta .reply-time {
+            font-size: 11px; color: rgba(255,255,255,0.25);
+        }
+        .reply-item .reply-text {
+            font-size: 13px; color: rgba(255,255,255,0.85);
+            line-height: 1.5; word-break: break-word;
+        }
+
+        .reply-input-area {
+            display: flex; gap: 8px; margin-top: 8px;
+        }
+        .reply-input-area .reply-input {
+            flex: 1; padding: 8px 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px; background: rgba(255,255,255,0.06);
+            color: #fff; font-size: 13px; font-family: inherit;
+            outline: none; transition: border-color 0.2s;
+        }
+        .reply-input-area .reply-input::placeholder { color: rgba(255,255,255,0.3); }
+        .reply-input-area .reply-input:focus { border-color: rgba(123,47,247,0.5); }
+        .reply-input-area .reply-send-btn {
+            padding: 6px 16px; border: none; border-radius: 8px;
+            background: linear-gradient(135deg, #7b2ff7, #00d4ff);
+            color: #fff; font-size: 12px; font-weight: 600;
+            cursor: pointer; font-family: inherit;
+            transition: opacity 0.2s; flex-shrink: 0;
+        }
+        .reply-input-area .reply-send-btn:hover { opacity: 0.85; }
+
+        /* ===== 点赞按钮 ===== */
+        .msg-actions {
+            display: flex; align-items: center; gap: 16px; margin-top: 10px;
+        }
+        .like-btn {
+            display: inline-flex; align-items: center; gap: 4px;
+            font-size: 13px; color: rgba(255,255,255,0.4);
+            cursor: pointer; transition: all 0.2s;
+            user-select: none; background: none; border: none;
+            font-family: inherit; padding: 4px 10px; border-radius: 6px;
+        }
+        .like-btn:hover {
+            color: rgba(255,255,255,0.7);
+            background: rgba(255,255,255,0.05);
+        }
+        .like-btn.liked { color: #ff6ec7; }
+        .like-btn.liked:hover { color: #ff4db8; }
+
+        /* ===== 编辑/删除按钮 ===== */
+        .post-actions {
+            display: inline-flex; align-items: center; gap: 2px; margin-left: auto;
+        }
+        .post-action-btn {
+            background: none; border: none;
+            color: rgba(255,255,255,0.3); font-size: 12px;
+            cursor: pointer; padding: 2px 8px; border-radius: 4px;
+            font-family: inherit; transition: all 0.2s;
+        }
+        .post-action-btn:hover {
+            color: rgba(255,255,255,0.7);
+            background: rgba(255,255,255,0.08);
+        }
+        .post-action-btn.delete-btn:hover { color: #e74c3c; background: rgba(231,76,60,0.12); }
+
+        .edit-textarea {
+            width: 100%; padding: 10px 14px;
+            border: 1.5px solid rgba(123,47,247,0.4);
+            border-radius: 10px; background: rgba(255,255,255,0.06);
+            color: #fff; font-size: 14px; font-family: inherit;
+            outline: none; resize: vertical; min-height: 70px;
+            margin-top: 8px; transition: border-color 0.2s;
+        }
+        .edit-textarea:focus {
+            border-color: #7b2ff7;
+            box-shadow: 0 0 0 3px rgba(123,47,247,0.15);
+        }
+        .edit-actions {
+            display: flex; gap: 8px; margin-top: 8px;
+        }
+        .edit-actions button {
+            padding: 6px 18px; border-radius: 8px;
+            font-size: 12px; font-weight: 600;
+            font-family: inherit; cursor: pointer;
+            border: none; transition: opacity 0.2s;
+        }
+        .edit-actions .save-edit-btn {
+            background: linear-gradient(135deg, #7b2ff7, #00d4ff);
+            color: #fff;
+        }
+        .edit-actions .cancel-edit-btn {
+            background: rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.6);
+        }
+        .edit-actions button:hover { opacity: 0.85; }
+
+        /* 响应式 */
+        @media (max-width: 900px) {
+            .left-panel {
+                left: 16px; right: 16px; top: 16px; bottom: auto;
+                width: auto; max-width: none; min-width: auto;
+                height: auto; max-height: 40vh;
+            }
+            .left-panel .thumb-grid { max-height: 80px; }
+            .forum-panel { padding: 100px 16px 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-overlay" id="pageOverlay"></div>
+
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="brand">数据可视化<span>教学平台</span></div>
+        <div class="nav-links">
+            <a href="教材.html">教材</a>
+            <a href="教学网站.html">学习中心</a>
+            <a href="实验.html">实验</a>
+            <a href="贴吧.html" class="active">贴吧</a>
+        </div>
+        <div class="profile" id="profileBtn">
+            <div class="avatar">S</div>
+            <span>个人中心</span>
+        </div>
+    </nav>
+
+    <!-- 侧边登录面板 -->
+    <div class="overlay" id="overlay"></div>
+    <div class="side-panel" id="sidePanel">
+        <button class="close-btn" id="closePanel">&#10005;</button>
+        <div id="authFormContainer">
+            <div class="panel-title" id="authTitle">登录</div>
+            <div class="panel-sub" id="authSub">登录账号以同步学习进度</div>
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" id="usernameInput" placeholder="请输入用户名">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="passwordInput" placeholder="请输入密码">
+            </div>
+            <div class="form-group" id="confirmGroup" style="display:none;">
+                <label>确认密码</label>
+                <input type="password" id="confirmInput" placeholder="请再次输入密码">
+            </div>
+            <button class="submit-btn" id="submitBtn">登 录</button>
+            <div class="err-msg" id="errMsg"></div>
+            <div class="toggle-auth" id="toggleAuth">还没有账号？<a id="toggleLink">立即注册</a></div>
+        </div>
+        <div class="user-info" id="userInfo">
+            <div class="big-avatar" id="userAvatar">S</div>
+            <div class="user-name" id="userDisplayName">用户</div>
+            <div class="user-account" id="userAccount">@user</div>
+            <button class="logout-btn" id="logoutBtn">退出登录</button>
+        </div>
+    </div>
+
+    <!-- 主体 -->
+    <div class="main-wrapper">
+        <div class="bg-wrap"><!-- 替换为 <img src="背景图.jpg" style="width:100%;height:100%;object-fit:cover;"> --></div>
+        <div class="content-split">
+
+            <!-- 右侧论坛 -->
+            <div class="forum-panel">
+                <div class="forum-header">
+                    <h2>&#128172; 交流讨论</h2>
+                    <div class="role-hint">当前身份：<strong id="headerRole">未选择</strong></div>
+                </div>
+                <div class="message-feed" id="messageFeed"></div>
+                <div class="input-area">
+                    <textarea id="msgInput" placeholder="输入你的观点..." rows="1"></textarea>
+                    <button class="send-btn" id="sendBtn">&#10148;</button>
+                </div>
+            </div>
+
+            <!-- 左侧身份选择 -->
+            <div class="left-panel">
+                <div class="text-section">
+                    <div class="main-title" id="mainTitle">选择身份</div>
+                    <div class="main-desc" id="mainDesc">点击下方图标选择你的立场</div>
+                    <div class="current-user" id="currentUserLabel"></div>
+                </div>
+                <div class="thumb-grid" id="thumbGrid">
+                    <div class="thumb-item active" data-index="0">帮助者</div>
+                    <div class="thumb-item" data-index="1">求助者</div>
+                    <div class="thumb-item" data-index="2">讨论者</div>
+                    <div class="thumb-item" data-index="3">倾听者</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // ===========================
+        // 角色数据
+        // ===========================
+        const ROLES = [
+            { title: '帮助', desc: '数据素养较高，帮助同学讲解知识，纠正操作', color: '#7b2ff7' },
+            { title: '求助', desc: '善于提问，提供多元思考角度', color: '#00d4ff' },
+            { title: '讨论', desc: '思辨能力强，针对学习内容展开深度讨论', color: '#ff6ec7' },
+            { title: '倾听', desc: '浏览，点赞高质量帖子', color: '#ffb347' },
+        ];
+
+        // ===========================
+        // 论坛数据 (localStorage 持久化)
+        // ===========================
+        const POSTS_KEY = 'viz_forum_posts';
+
+        function getPosts() {
+            try {
+                const posts = JSON.parse(localStorage.getItem(POSTS_KEY)) || [];
+                return posts.map(p => ({ ...p, likes: p.likes || [], replies: p.replies || [] }));
+            }
+            catch { return []; }
+        }
+        function savePosts(posts) {
+            localStorage.setItem(POSTS_KEY, JSON.stringify(posts));
+        }
+
+        // ===========================
+        // 用户系统 (与全局一致)
+        // ===========================
+        const USERS_KEY = 'viz_users';
+        const CURRENT_USER_KEY = 'viz_current_user';
+        const USER_ROLE_KEY = 'viz_user_role';
+
+        function getUsers() {
+            try { return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; }
+            catch { return {}; }
+        }
+        function saveUsers(users) { localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
+        function getCurrentUser() { return localStorage.getItem(CURRENT_USER_KEY); }
+        function setCurrentUser(username) {
+            if (username) localStorage.setItem(CURRENT_USER_KEY, username);
+            else localStorage.removeItem(CURRENT_USER_KEY);
+        }
+        function getUserRole() { return parseInt(localStorage.getItem(USER_ROLE_KEY)) || 0; }
+        function setUserRole(index) { localStorage.setItem(USER_ROLE_KEY, index); }
+
+        // ===========================
+        // DOM 引用
+        // ===========================
+        // 用户系统
+        const profileBtn = document.getElementById('profileBtn');
+        const sidePanel = document.getElementById('sidePanel');
+        const overlay = document.getElementById('overlay');
+        const closePanel = document.getElementById('closePanel');
+        const authFormContainer = document.getElementById('authFormContainer');
+        const userInfo = document.getElementById('userInfo');
+        const authTitle = document.getElementById('authTitle');
+        const authSub = document.getElementById('authSub');
+        const usernameInput = document.getElementById('usernameInput');
+        const passwordInput = document.getElementById('passwordInput');
+        const confirmGroup = document.getElementById('confirmGroup');
+        const confirmInput = document.getElementById('confirmInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const errMsg = document.getElementById('errMsg');
+        const toggleLink = document.getElementById('toggleLink');
+        const userAvatar = document.getElementById('userAvatar');
+        const userDisplayName = document.getElementById('userDisplayName');
+        const userAccount = document.getElementById('userAccount');
+        const logoutBtn = document.getElementById('logoutBtn');
+
+        // 论坛
+        const messageFeed = document.getElementById('messageFeed');
+        const msgInput = document.getElementById('msgInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const headerRole = document.getElementById('headerRole');
+
+        // 身份选择
+        const thumbItems = document.querySelectorAll('.thumb-item');
+        const mainTitle = document.getElementById('mainTitle');
+        const mainDesc = document.getElementById('mainDesc');
+        const currentUserLabel = document.getElementById('currentUserLabel');
+
+        let currentRole = getUserRole();
+        let isRegisterMode = false;
+
+        // ===========================
+        // 角色切换
+        // ===========================
+        function selectRole(index) {
+            currentRole = index;
+            setUserRole(index);
+
+            thumbItems.forEach((el, i) => {
+                el.classList.toggle('active', i === index);
+            });
+
+            const role = ROLES[index];
+            mainTitle.textContent = role.title;
+            mainDesc.textContent = role.desc;
+            mainTitle.style.color = role.color;
+            headerRole.textContent = role.title;
+            headerRole.style.color = role.color;
+
+            const username = getCurrentUser();
+            currentUserLabel.textContent = username ? '当前用户：' + username : '';
+        }
+
+        thumbItems.forEach((el, i) => {
+            el.addEventListener('click', () => selectRole(i));
+        });
+
+        // ===========================
+        // 论坛功能
+        // ===========================
+        function renderPosts(options = {}) {
+            const posts = getPosts();
+            const currentUser = getCurrentUser();
+            messageFeed.innerHTML = '';
+
+            for (const post of posts) {
+                const role = ROLES[post.roleIndex] || ROLES[0];
+                const isOwner = currentUser && post.username === currentUser;
+                const isEditing = editingPostId === post.id;
+                const isLiked = currentUser && post.likes.includes(currentUser);
+
+                const card = document.createElement('div');
+                card.className = 'message-card';
+                card.dataset.postId = post.id;
+
+                // 操作按钮（仅作者可见）
+                const actionBtns = isOwner && !isEditing
+                    ? `<div class="post-actions">
+                        <button class="post-action-btn edit-btn" data-post-id="${post.id}">编辑</button>
+                        <button class="post-action-btn delete-btn" data-post-id="${post.id}">删除</button>
+                       </div>`
+                    : '';
+
+                // 消息内容或编辑框
+                let contentHtml;
+                if (isEditing) {
+                    contentHtml = `
+                        <div class="edit-area">
+                            <textarea class="edit-textarea">${escapeHtml(post.message)}</textarea>
+                            <div class="edit-actions">
+                                <button class="save-edit-btn" data-post-id="${post.id}">保存</button>
+                                <button class="cancel-edit-btn">取消</button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    contentHtml = `
+                        <div class="msg-text">${escapeHtml(post.message)}</div>
+                    `;
+                }
+
+                // 回复列表
+                const repliesHtml = post.replies.map(r => buildReplyHtml(r)).join('');
+
+                card.innerHTML = `
+                    <div class="role-badge" style="background:${role.color}">${role.title}</div>
+                    <div class="msg-body">
+                        <div class="msg-meta">
+                            <span class="msg-role" style="color:${role.color}">${role.title}</span>
+                            <span class="msg-user">${post.username}</span>
+                            <span class="msg-time">${formatTime(post.time)}</span>
+                            ${actionBtns}
+                        </div>
+                        ${contentHtml}
+                        <div class="msg-actions">
+                            <button class="like-btn ${isLiked ? 'liked' : ''}" data-post-id="${post.id}">
+                                ${isLiked ? '❤' : '♡'} <span class="like-count">${post.likes.length}</span>
+                            </button>
+                            <span class="reply-toggle" data-post-id="${post.id}">
+                                💬 回复 ${post.replies.length} 条
+                            </span>
+                        </div>
+                        <div class="replies-container" data-post-id="${post.id}">
+                            <div class="replies-list">${repliesHtml}</div>
+                            <div class="reply-input-area">
+                                <input class="reply-input" data-post-id="${post.id}" placeholder="输入回复...">
+                                <button class="reply-send-btn" data-post-id="${post.id}">回复</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                messageFeed.appendChild(card);
+            }
+
+            if (options.scrollToBottom !== false) {
+                messageFeed.scrollTop = messageFeed.scrollHeight;
+            }
+        }
+
+        function sendMessage() {
+            const text = msgInput.value.trim();
+            if (!text) return;
+
+            const username = getCurrentUser();
+            if (!username) {
+                showToast('请先登录后再发帖');
+                openPanel();
+                return;
+            }
+
+            const posts = getPosts();
+            posts.push({
+                id: Date.now(),
+                username: username,
+                roleIndex: currentRole,
+                message: text,
+                time: Date.now(),
+                likes: [],
+                replies: [],
+            });
+            savePosts(posts);
+            msgInput.value = '';
+            msgInput.style.height = 'auto';
+            renderPosts();
+        }
+
+        // ===== Toast 提示 =====
+        function showToast(msg) {
+            const existing = document.querySelector('.toast');
+            if (existing) existing.remove();
+            const t = document.createElement('div');
+            t.className = 'toast'; t.textContent = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 2500);
+        }
+
+        // ===== 点赞功能 =====
+        function toggleLike(postId) {
+            const username = getCurrentUser();
+            if (!username) { showToast('请先登录后再点赞'); openPanel(); return; }
+
+            const posts = getPosts();
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+
+            const idx = post.likes.indexOf(username);
+            if (idx > -1) post.likes.splice(idx, 1);
+            else post.likes.push(username);
+
+            savePosts(posts);
+
+            // 只更新点赞按钮，不重绘整个列表
+            const card = document.querySelector(`.message-card[data-post-id="${postId}"]`);
+            if (card) {
+                const btn = card.querySelector('.like-btn');
+                if (btn) {
+                    btn.classList.toggle('liked', idx === -1);
+                    btn.querySelector('.like-count').textContent = post.likes.length;
+                }
+            }
+        }
+
+        // ===== 回复功能 =====
+        function toggleReplies(postId) {
+            const container = document.querySelector(`.replies-container[data-post-id="${postId}"]`);
+            const toggle = document.querySelector(`.reply-toggle[data-post-id="${postId}"]`);
+            if (!container || !toggle) return;
+
+            const isOpen = container.classList.toggle('open');
+            const count = container.querySelectorAll('.reply-item').length;
+            toggle.textContent = isOpen ? '收起回复' : `回复 ${count} 条`;
+
+            if (isOpen) {
+                const input = container.querySelector('.reply-input');
+                if (input) setTimeout(() => input.focus(), 100);
+            }
+        }
+
+        function sendReply(postId, inputEl) {
+            const text = inputEl.value.trim();
+            if (!text) return;
+
+            const username = getCurrentUser();
+            if (!username) { showToast('请先登录后再回复'); return; }
+
+            const posts = getPosts();
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+
+            post.replies.push({
+                id: Date.now(),
+                username: username,
+                roleIndex: currentRole,
+                message: text,
+                time: Date.now(),
+            });
+            savePosts(posts);
+            inputEl.value = '';
+
+            // 重新渲染该帖子的回复区域
+            const container = document.querySelector(`.replies-container[data-post-id="${postId}"]`);
+            if (container) {
+                // 重建回复列表
+                const repliesList = container.querySelector('.replies-list');
+                if (repliesList) {
+                    const replyHtml = post.replies.map(r => buildReplyHtml(r)).join('');
+                    repliesList.innerHTML = replyHtml;
+                }
+                // 更新回复数
+                const toggle = document.querySelector(`.reply-toggle[data-post-id="${postId}"]`);
+                if (toggle && !container.classList.contains('open')) {
+                    toggle.textContent = `回复 ${post.replies.length} 条`;
+                } else if (toggle) {
+                    toggle.textContent = `回复 ${post.replies.length} 条`;
+                }
+                container.scrollTop = container.scrollHeight;
+            }
+        }
+
+        function buildReplyHtml(reply) {
+            const role = ROLES[reply.roleIndex] || ROLES[0];
+            return `
+                <div class="reply-item">
+                    <div class="reply-badge" style="background:${role.color}">${role.title}</div>
+                    <div class="reply-content">
+                        <div class="reply-meta">
+                            <span class="reply-username">${escapeHtml(reply.username)}</span>
+                            <span class="reply-time">${formatTime(reply.time)}</span>
+                        </div>
+                        <div class="reply-text">${escapeHtml(reply.message)}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ===== 编辑功能 =====
+        let editingPostId = null;
+
+        function startEdit(postId) {
+            const currentUser = getCurrentUser();
+            if (!currentUser) { showToast('请先登录'); return; }
+
+            const posts = getPosts();
+            const post = posts.find(p => p.id === postId);
+            if (!post || post.username !== currentUser) { showToast('只能编辑自己的帖子'); return; }
+
+            if (editingPostId !== null && editingPostId !== postId) {
+                cancelEdit();
+            }
+
+            editingPostId = postId;
+
+            const card = document.querySelector(`.message-card[data-post-id="${postId}"]`);
+            if (!card) return;
+            const msgText = card.querySelector('.msg-text');
+            const msgActions = card.querySelector('.msg-actions');
+            if (!msgText) return;
+
+            msgText.style.display = 'none';
+            if (msgActions) msgActions.style.display = 'none';
+
+            const editArea = document.createElement('div');
+            editArea.className = 'edit-area';
+            editArea.innerHTML = `
+                <textarea class="edit-textarea">${escapeHtml(post.message)}</textarea>
+                <div class="edit-actions">
+                    <button class="save-edit-btn" data-post-id="${postId}">保存</button>
+                    <button class="cancel-edit-btn">取消</button>
+                </div>
+            `;
+            msgText.parentNode.insertBefore(editArea, msgText.nextSibling);
+
+            const textarea = editArea.querySelector('.edit-textarea');
+            textarea.focus();
+            textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+        }
+
+        function saveEdit(postId) {
+            const card = document.querySelector(`.message-card[data-post-id="${postId}"]`);
+            if (!card) return;
+            const textarea = card.querySelector('.edit-textarea');
+            if (!textarea) return;
+
+            const text = textarea.value.trim();
+            if (!text) { showToast('内容不能为空'); return; }
+
+            const posts = getPosts();
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+
+            post.message = text;
+            savePosts(posts);
+            editingPostId = null;
+            renderPosts();
+            showToast('修改已保存');
+        }
+
+        function cancelEdit() {
+            if (editingPostId === null) return;
+            const card = document.querySelector(`.message-card[data-post-id="${editingPostId}"]`);
+            if (card) {
+                const editArea = card.querySelector('.edit-area');
+                if (editArea) editArea.remove();
+                const msgText = card.querySelector('.msg-text');
+                if (msgText) msgText.style.display = '';
+                const msgActions = card.querySelector('.msg-actions');
+                if (msgActions) msgActions.style.display = '';
+            }
+            editingPostId = null;
+        }
+
+        // ===== 删除功能 =====
+        function deletePost(postId) {
+            const currentUser = getCurrentUser();
+            if (!currentUser) { showToast('请先登录'); return; }
+
+            const posts = getPosts();
+            const post = posts.find(p => p.id === postId);
+            if (!post || post.username !== currentUser) { showToast('只能删除自己的帖子'); return; }
+
+            if (!confirm('确定要删除这条帖子吗？')) return;
+
+            const filtered = posts.filter(p => p.id !== postId);
+            savePosts(filtered);
+            if (editingPostId === postId) editingPostId = null;
+            renderPosts();
+            showToast('帖子已删除');
+        }
+
+        function formatTime(ts) {
+            const d = new Date(ts);
+            const now = new Date();
+            const diff = now - d;
+            if (diff < 60000) return '刚刚';
+            if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前';
+            if (diff < 86400000) return Math.floor(diff / 3600000) + '小时前';
+            return d.getMonth() + 1 + '/' + d.getDate() + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 自动调整 textarea 高度
+        msgInput.addEventListener('input', () => {
+            msgInput.style.height = 'auto';
+            msgInput.style.height = msgInput.scrollHeight + 'px';
+        });
+        msgInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+        sendBtn.addEventListener('click', sendMessage);
+
+        // ===== 事件委托：动态元素点击 =====
+        messageFeed.addEventListener('click', function(e) {
+            // 点赞
+            const likeBtn = e.target.closest('.like-btn');
+            if (likeBtn) {
+                const postId = Number(likeBtn.dataset.postId);
+                toggleLike(postId);
+                return;
+            }
+
+            // 展开/收起回复
+            const replyToggle = e.target.closest('.reply-toggle');
+            if (replyToggle) {
+                const postId = Number(replyToggle.dataset.postId);
+                toggleReplies(postId);
+                return;
+            }
+
+            // 发送回复
+            const replySendBtn = e.target.closest('.reply-send-btn');
+            if (replySendBtn) {
+                const postId = Number(replySendBtn.dataset.postId);
+                const input = replySendBtn.parentElement.querySelector('.reply-input');
+                sendReply(postId, input);
+                return;
+            }
+
+            // 编辑
+            const editBtn = e.target.closest('.edit-btn');
+            if (editBtn) {
+                const postId = Number(editBtn.dataset.postId);
+                startEdit(postId);
+                return;
+            }
+
+            // 删除
+            const deleteBtn = e.target.closest('.delete-btn');
+            if (deleteBtn) {
+                const postId = Number(deleteBtn.dataset.postId);
+                deletePost(postId);
+                return;
+            }
+
+            // 保存编辑
+            const saveEditBtn = e.target.closest('.save-edit-btn');
+            if (saveEditBtn) {
+                const postId = Number(saveEditBtn.dataset.postId);
+                saveEdit(postId);
+                return;
+            }
+
+            // 取消编辑
+            const cancelEditBtn = e.target.closest('.cancel-edit-btn');
+            if (cancelEditBtn) {
+                cancelEdit();
+                return;
+            }
+        });
+
+        // 全局键盘事件委托
+        messageFeed.addEventListener('keydown', function(e) {
+            // 回复输入框 Enter
+            if (e.key === 'Enter' && !e.shiftKey) {
+                const input = e.target.closest('.reply-input');
+                if (input) {
+                    e.preventDefault();
+                    const postId = Number(input.dataset.postId);
+                    sendReply(postId, input);
+                    return;
+                }
+            }
+
+            // 编辑框：Enter 保存 / Escape 取消
+            if (e.target.closest('.edit-textarea')) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    const card = e.target.closest('.message-card');
+                    if (card) saveEdit(Number(card.dataset.postId));
+                } else if (e.key === 'Escape') {
+                    cancelEdit();
+                }
+            }
+        });
+
+        // ===========================
+        // 用户系统功能
+        // ===========================
+        function setMode(register) {
+            isRegisterMode = register;
+            if (register) {
+                authTitle.textContent = '注册';
+                authSub.textContent = '创建账号，开启学习之旅';
+                submitBtn.textContent = '注 册';
+                document.getElementById('toggleAuth').innerHTML = '已有账号？<a id="toggleLink">返回登录</a>';
+                confirmGroup.style.display = 'block';
+            } else {
+                authTitle.textContent = '登录';
+                authSub.textContent = '登录账号以同步学习进度';
+                submitBtn.textContent = '登 录';
+                document.getElementById('toggleAuth').innerHTML = '还没有账号？<a id="toggleLink">立即注册</a>';
+                confirmGroup.style.display = 'none';
+            }
+            errMsg.textContent = '';
+        }
+
+        function handleSubmit() {
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value;
+            if (!username || !password) { errMsg.textContent = '请填写用户名和密码'; return; }
+            if (username.length < 2) { errMsg.textContent = '用户名至少2个字符'; return; }
+
+            const users = getUsers();
+
+            if (isRegisterMode) {
+                if (password !== confirmInput.value) { errMsg.textContent = '两次密码输入不一致'; return; }
+                if (password.length < 3) { errMsg.textContent = '密码至少3个字符'; return; }
+                if (users[username]) { errMsg.textContent = '用户名已存在，请直接登录'; return; }
+                users[username] = { password, created: Date.now() };
+                saveUsers(users);
+            } else {
+                if (!users[username]) { errMsg.textContent = '用户不存在，请先注册'; return; }
+                if (users[username].password !== password) { errMsg.textContent = '密码错误'; return; }
+            }
+
+            setCurrentUser(username);
+            usernameInput.value = ''; passwordInput.value = ''; confirmInput.value = '';
+            errMsg.textContent = '';
+            updateUserUI();
+            updateForumUserInfo();
+        }
+
+        function updateUserUI() {
+            const currentUser = getCurrentUser();
+            if (currentUser) {
+                authFormContainer.style.display = 'none';
+                userInfo.style.display = 'flex';
+                userAvatar.textContent = currentUser.charAt(0).toUpperCase();
+                userDisplayName.textContent = currentUser;
+                userAccount.textContent = '@' + currentUser;
+                document.querySelector('.navbar .avatar').textContent = currentUser.charAt(0).toUpperCase();
+            } else {
+                authFormContainer.style.display = 'block';
+                userInfo.style.display = 'none';
+                document.querySelector('.navbar .avatar').textContent = 'S';
+                setMode(false);
+            }
+        }
+
+        function updateForumUserInfo() {
+            const username = getCurrentUser();
+            currentUserLabel.textContent = username ? '当前用户：' + username : '';
+            sendBtn.disabled = !username;
+        }
+
+        function openPanel() {
+            if (!getCurrentUser()) setMode(false);
+            sidePanel.classList.add('open'); overlay.classList.add('open');
+        }
+        function closePanelFn() {
+            sidePanel.classList.remove('open'); overlay.classList.remove('open');
+            errMsg.textContent = '';
+        }
+
+        profileBtn.addEventListener('click', openPanel);
+        closePanel.addEventListener('click', closePanelFn);
+        overlay.addEventListener('click', closePanelFn);
+        submitBtn.addEventListener('click', handleSubmit);
+        document.getElementById('toggleAuth').addEventListener('click', function(e) {
+            const link = e.target.closest('a');
+            if (link) { e.preventDefault(); setMode(!isRegisterMode); }
+        });
+        logoutBtn.addEventListener('click', function() {
+            setCurrentUser(null);
+            updateUserUI();
+            updateForumUserInfo();
+            closePanelFn();
+        });
+        passwordInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleSubmit(); });
+        confirmInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleSubmit(); });
+
+        // ===========================
+        // 初始化
+        // ===========================
+        selectRole(currentRole);
+        renderPosts();
+        updateUserUI();
+        updateForumUserInfo();
+
+        // ===== 页面平滑过渡 =====
+        document.body.classList.add('page-in');
+        var pageOverlay = document.getElementById('pageOverlay');
+        document.querySelectorAll('.nav-links a, .brand').forEach(function(el) {
+            var href = el.getAttribute('href');
+            if (href && !href.startsWith('#') && href !== '' && !href.startsWith('http')) {
+                el.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    pageOverlay.classList.add('active');
+                    setTimeout(function() { window.location.href = href; }, 250);
+                });
+            }
+        });
+    </script>
+</body>
+</html>

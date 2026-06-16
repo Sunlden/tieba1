@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据可视化 · 教学平台</title>
+    <style>
+        :root{--primary:#7b2ff7;--primary-dark:#5a1fc9;--cyan:#00d4ff;--pink:#ff6ec7;--orange:#ffb347;--green:#00d46a;--bg:#0a0a1a;--bg-card:#12122a;--bg-card-hover:#1a1a3a;--text:#e0e0f0;--text-muted:#8888aa;--border:#2a2a4a;--border-light:#3a3a5a;--grad-nav:linear-gradient(135deg,#0f0c29,#302b63,#24243e);--grad-accent:linear-gradient(135deg,#00d4ff,#7b2ff7,#ff6ec7);--shadow:0 8px 32px rgba(0,0,0,0.4);--radius:16px;--radius-sm:10px;--success:#00d46a;--error:#ff4757}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Microsoft YaHei','PingFang SC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+        /* ===== 页面平滑过渡 ===== */
+        body.page-in { animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .page-overlay {
+            position: fixed; inset: 0; z-index: 9999;
+            background: #0a0a1a;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .page-overlay.active { opacity: 1; pointer-events: all; }
+
+        /* ===== 导航栏 ===== */
+        .navbar {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 60px;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            display: flex; align-items: center;
+            justify-content: space-between;
+            padding: 0 32px; z-index: 100;
+            box-shadow: 0 2px 20px rgba(15,12,41,0.3);
+        }
+        .navbar .brand {
+            font-size: 20px; font-weight: 900; color: #fff;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .navbar .brand span {
+            font-weight: 300; font-size: 14px;
+            -webkit-text-fill-color: rgba(255,255,255,0.4);
+            margin-left: 8px;
+        }
+        .navbar .nav-links { display: flex; align-items: center; gap: 6px; }
+        .navbar .nav-links a {
+            color: rgba(255,255,255,0.7); text-decoration: none;
+            font-size: 14px; padding: 8px 18px; border-radius: 6px;
+            transition: all 0.25s;
+        }
+        .navbar .nav-links a:hover,
+        .navbar .nav-links a.active { color: #fff; background: rgba(255,255,255,0.1); }
+        .navbar .nav-links a.active { background: rgba(123,47,247,0.35); }
+
+        .navbar .profile {
+            display: flex; align-items: center; gap: 10px;
+            color: rgba(255,255,255,0.8); font-size: 14px;
+            cursor: pointer; padding: 6px 12px; border-radius: 8px;
+            transition: background 0.25s;
+        }
+        .navbar .profile:hover { background: rgba(255,255,255,0.1); }
+        .navbar .profile .avatar {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: linear-gradient(135deg, #7b2ff7, #ff6ec7);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; color: #fff; font-weight: bold;
+        }
+
+        /* ===== 主体布局 ===== */
+        .main-wrapper {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            padding-top: 60px;
+            min-height: 100vh;
+        }
+
+        /* ===== 左侧功能区（番茄时钟+日程表） ===== */
+        .sidebar-func {
+            background: var(--bg-card);
+            border-right: 1px solid var(--border);
+            padding: 0 16px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .sidebar-func .section-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* ===== 番茄时钟 ===== */
+        .pomodoro-section {
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border);
+            flex: 0 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 180px;
+        }
+        .pomodoro-section .section-title { align-self: flex-start; margin-bottom: 10px; }
+        .pomodoro-display {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 3px;
+            margin-bottom: 6px;
+        }
+        .pomodoro-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            padding: 2px 10px;
+            border-radius: 8px;
+            background: var(--border);
+        }
+        .pomodoro-label.focus { background: rgba(123,47,247,0.15); color: #9d6aff; }
+        .pomodoro-label.break { background: rgba(0,212,74,0.15); color: #2ee68a; }
+        .pomodoro-controls { display: flex; gap: 6px; }
+        .pomodoro-btn {
+            padding: 6px 16px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+        .pomodoro-btn:hover { border-color: #7b2ff7; color: #9d6aff; }
+        .pomodoro-btn.primary {
+            background: linear-gradient(135deg, #7b2ff7, #00d4ff);
+            color: #fff;
+            border: none;
+        }
+        .pomodoro-btn.primary:hover { opacity: 0.9; }
+        .pomodoro-btn.primary.paused { background: linear-gradient(135deg, #f39c12, #e67e22); }
+        .pomodoro-btn.primary.running { background: linear-gradient(135deg, #ff4757, #e74c3c); }
+        .pomodoro-btn.setting {
+            font-size: 14px;
+            padding: 6px 10px;
+            line-height: 1;
+        }
+
+        .pomodoro-progress {
+            width: 100%;
+            height: 3px;
+            background: var(--border);
+            border-radius: 2px;
+            margin-top: 12px;
+            overflow: hidden;
+        }
+        .pomodoro-progress .fill {
+            height: 100%;
+            background: linear-gradient(90deg, #7b2ff7, #00d4ff);
+            border-radius: 2px;
+            transition: width 1s linear;
+        }
+
+        /* 时间设置面板 */
+        .pomodoro-settings {
+            width: 100%;
+            padding: 12px 0 8px;
+            border-top: 1px solid #f0f0f0;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .pomodoro-settings.open { display: flex; }
+        .pomodoro-settings .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+        .pomodoro-settings .setting-row input {
+            width: 60px;
+            padding: 4px 8px;
+            border: 1.5px solid var(--border);
+            border-radius: 6px;
+            font-size: 13px;
+            text-align: center;
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.25s;
+        }
+        .pomodoro-settings .setting-row input:focus {
+            border-color: #7b2ff7;
+        }
+        .pomodoro-settings .setting-row input::-webkit-inner-spin-button {
+            opacity: 1;
+        }
+        .pomodoro-settings .save-btn {
+            padding: 6px;
+            border: none;
+            border-radius: 6px;
+            background: linear-gradient(135deg, #7b2ff7, #00d4ff);
+            color: #fff;
+            font-size: 12px;
+            cursor: pointer;
+            font-family: inherit;
+            margin-top: 4px;
+        }
+        .pomodoro-settings .save-btn:hover { opacity: 0.9; }
+
+        /* ===== 日程表 ===== */
+        .schedule-section {
+            padding: 16px 0;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-height: 0;
+        }
+        .schedule-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .schedule-header .section-title { margin: 0; }
+        .schedule-add-btn {
+            width: 26px; height: 26px;
+            border: none; border-radius: 50%;
+            background: linear-gradient(135deg, #7b2ff7, #00d4ff);
+            color: #fff; font-size: 16px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: opacity 0.2s; flex-shrink: 0;
+        }
+        .schedule-add-btn:hover { opacity: 0.85; }
+
+        .schedule-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .schedule-list::-webkit-scrollbar { width: 3px; }
+        .schedule-list::-webkit-scrollbar-thumb { background: #ddd; border-radius: 2px; }
+        .schedule-list .empty-msg {
+            text-align: center;
+            color: #ccc;
+            font-size: 12px;
+            padding: 24px 0;
+        }
+        .schedule-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: var(--bg-card-hover);
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+        .schedule-item:hover { border-color: #e0e0e0; background: var(--bg-card-hover); }
+        .schedule-item.done { opacity: 0.5; }
+        .schedule-item.done .text { text-decoration: line-through; }
+        .schedule-item .checkbox {
+            width: 16px; height: 16px;
+            border-radius: 50%;
+            border: 2px solid #ddd;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+        .schedule-item .checkbox:hover { border-color: #7b2ff7; }
+        .schedule-item.done .checkbox {
+            background: #00d46a; border-color: #00d46a;
+        }
+        .schedule-item.done .checkbox::after {
+            content: "\2713"; font-size: 10px; color: #fff; font-weight: bold;
+        }
+        .schedule-item .text {
+            flex: 1; font-size: 12px; color: var(--text); word-break: break-all;
+        }
+        .schedule-item .delete-btn {
+            opacity: 0; background: none; border: none;
+            color: #ccc; cursor: pointer; font-size: 12px;
+            padding: 2px; transition: all 0.2s;
+        }
+        .schedule-item:hover .delete-btn { opacity: 1; }
+        .schedule-item .delete-btn:hover { color: #ff4757; }
+
+        .schedule-input-row {
+            display: flex; gap: 6px;
+            margin-top: 8px; padding-top: 8px;
+            border-top: 1px solid #f0f0f0;
+        }
+        .schedule-input-row input {
+            flex: 1;
+            padding: 6px 10px;
+            border: 1.5px solid var(--border);
+            border-radius: 6px;
+            font-size: 12px;
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.25s;
+        }
+        .schedule-input-row input:focus {
+            border-color: #7b2ff7;
+            box-shadow: 0 0 0 3px rgba(123,47,247,0.1);
+        }
+        .schedule-input-row .add-confirm {
+            padding: 6px 12px;
+            border: none; border-radius: 6px;
+            background: linear-gradient(135deg, #7b2ff7, #00d4ff);
+            color: #fff; font-size: 12px; cursor: pointer;
+            font-family: inherit;
+        }
+
+        /* ===== 主内容区 ===== */
+        .content-main {
+            padding: 24px 28px;
+            background: var(--bg);
+            position: relative;
+            overflow: hidden;
+        }
+        .page-header { margin-bottom: 20px; }
+        .page-header h1 { font-size: 22px; font-weight: 700; color: var(--text); }
+        .page-header p { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+
+        /* ===== 功能板块 ===== */
+        .feature-grid {
+            display: flex;
+            align-items: flex-start;
+            justify-content: flex-start;
+            min-height: calc(100vh - 60px - 24px - 80px);
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+        .feature-grid.collapsed {
+            opacity: 0;
+            transform: scale(0.95);
+            pointer-events: none;
+            position: absolute;
+        }
+
+        .feature-card {
+            background: var(--bg-card);
+            border-radius: 14px;
+            padding: 28px 24px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: transform 0.25s, box-shadow 0.25s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            max-width: 320px;
+            width: 100%;
+        }
+        .feature-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+        }
+        .feature-card .card-accent {
+            position: absolute; top: 0; left: 0; right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #7b2ff7, #00d4ff);
+        }
+        .feature-card .card-icon {
+            width: 80px; height: 80px;
+            margin-bottom: 14px;
+            font-size: 34px;
+            transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .feature-card .card-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+        .feature-card:hover .card-icon { transform: scale(1.15); }
+        .feature-card h3 { font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+        .feature-card p { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+        .feature-card .card-badge {
+            position: absolute; top: 14px; right: 14px;
+            padding: 3px 10px; border-radius: 10px;
+            font-size: 11px; font-weight: 600;
+            background: linear-gradient(135deg, #7b2ff7, #00d4ff);
+            color: #fff;
+        }
+
+        /* ===== 功能板块展开面板 ===== */
+        .feature-expanded {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--bg-card);
+            border-radius: 14px;
+            z-index: 10;
+            opacity: 0;
+            transform: scale(0.92);
+            pointer-events: none;
+            transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22,1,0.36,1);
+            overflow-y: auto;
+            padding: 28px;
+        }
+        .feature-expanded::-webkit-scrollbar { width: 4px; }
+        .feature-expanded::-webkit-scrollbar-thumb { background: #ddd; border-radius: 2px; }
+        .feature-expanded.open {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: all;
+        }
+        .feature-expanded .close-expanded {
+            position: sticky;
+            top: 0;
+            float: right;
+            width: 36px; height: 36px;
+            border: none; background: var(--border);
+            border-radius: 50%; cursor: pointer;
+            font-size: 18px; color: var(--text-muted);
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s;
+            z-index: 11;
+            flex-shrink: 0;
+        }
+        .feature-expanded .close-expanded:hover {
+            background: #e0e0e0; color: #333; transform: rotate(90deg);
+        }
+
+        /* ===== 自评表 ===== */
+        .eval-container { padding-top: 4px; }
+        .eval-container * { font-size: 17px; }
+        .eval-container th,
+        .eval-container td { font-size: 16px !important; }
+
+        .eval-tabs {
+            display: flex;
+            gap: 4px;
+            border-bottom: 2px solid #f0f0f0;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .eval-tab {
+            padding: 10px 20px;
+            border: none;
+            background: transparent;
+            font-size: 17px;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-family: inherit;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+        }
+        .eval-tab:hover { color: #7b2ff7; }
+        .eval-tab.active {
+            color: #7b2ff7;
+            border-bottom-color: #7b2ff7;
+            font-weight: 600;
+        }
+
+        .eval-content { display: none; }
+        .eval-content.active { display: block; }
+
+        /* 使用说明 */
+        .eval-instructions p {
+            font-size: 17px;
+            color: var(--text);
+            line-height: 1.9;
+            margin-bottom: 10px;
+        }
+        .eval-instructions .highlight-box {
+            background: linear-gradient(135deg, #f8f6ff, #f0f4ff);
+            border-left: 4px solid #7b2ff7;
+            padding: 16px 22px;
+            border-radius: 0 10px 10px 0;
+            margin: 14px 0;
+            font-size: 16px;
+            color: #1a1a2e;
+            line-height: 1.8;
+        }
+
+        /* 评价量表表格 */
+        .rubric-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 15px;
+        }
+        .rubric-table th {
+            background: rgba(123,47,247,0.12);
+            color: var(--text-muted);
+            font-weight: 600;
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 2px solid var(--border);
+        }
+        .rubric-table th:first-child { border-radius: 10px 0 0 0; }
+        .rubric-table th:last-child { border-radius: 0 10px 0 0; }
+        .rubric-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text);
+            line-height: 1.5;
+            vertical-align: top;
+        }
+        .rubric-table tr:hover td { background: var(--bg-card-hover); }
+        .rubric-table td.dim-name { font-weight: 600; color: var(--text); white-space: nowrap; font-size: 15px; }
+        .rubric-table td.dim-weight { text-align: center; font-weight: 600; color: #7b2ff7; white-space: nowrap; }
+        .rubric-table td.dim-desc { font-size: 15px; color: var(--text-muted); }
+        .rubric-table td.dim-score { text-align: center; vertical-align: middle; }
+        .rubric-table td.dim-score select {
+            padding: 6px 10px;
+            border: 1.5px solid var(--border);
+            border-radius: 6px;
+            font-size: 15px;
+            outline: none;
+            font-family: inherit;
+            cursor: pointer;
+            background: #fff;
+            transition: border-color 0.25s;
+        }
+        .rubric-table td.dim-score select:focus { border-color: #7b2ff7; }
+
+        .rubric-total-row td {
+            font-weight: 700;
+            font-size: 15px;
+            color: var(--text);
+            padding: 14px 8px;
+            border-top: 2px solid #e0d8f0;
+        }
+        .rubric-total-row td.total-value {
+            color: #7b2ff7;
+            font-size: 20px;
+            text-align: center;
+        }
+
+        /* 等级换算 */
+        .grade-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-top: 14px;
+        }
+        .grade-level {
+            padding: 16px;
+            border-radius: 12px;
+            border: 2px solid var(--border);
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .grade-level.active {
+            border-color: #7b2ff7;
+            background: rgba(123,47,247,0.12);
+            transform: scale(1.03);
+            box-shadow: 0 0 24px rgba(123,47,247,0.2);
+        }
+        .grade-level .grade-name { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+        .grade-level .grade-range { font-size: 17px; color: var(--text-muted); margin-bottom: 6px; }
+        .grade-level .grade-desc { font-size: 16px; color: var(--text-muted); line-height: 1.5; }
+        .grade-level.lv-a .grade-name { color: #00d46a; }
+        .grade-level.lv-b .grade-name { color: #7b2ff7; }
+        .grade-level.lv-c .grade-name { color: #f39c12; }
+        .grade-level.lv-d .grade-name { color: #e74c3c; }
+
+        .current-grade-display {
+            margin-top: 16px;
+            padding: 14px 20px;
+            background: linear-gradient(135deg, #f8f6ff, #f0f4ff);
+            border-radius: 12px;
+            text-align: center;
+            font-size: 17px;
+            color: var(--text-muted);
+        }
+        .current-grade-display strong {
+            color: #7b2ff7;
+            font-size: 26px;
+        }
+
+        /* 自查清单 */
+        .checklist { display: flex; flex-direction: column; gap: 8px; }
+        .checklist-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            background: var(--bg-card-hover);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 16px;
+            color: var(--text);
+        }
+        .checklist-item:hover { background: #f5f5ff; border-color: #e0d8f0; }
+        .checklist-item.checked {
+            background: #f0fff4;
+            border-color: #b8e6c8;
+            color: #2d7a4a;
+            text-decoration: line-through;
+        }
+        .checklist-item input[type="checkbox"] {
+            width: 16px; height: 16px;
+            accent-color: #7b2ff7;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .checklist-progress {
+            margin-top: 14px;
+            padding: 14px 18px;
+            background: rgba(123,47,247,0.08);
+            border-radius: 12px;
+            text-align: center;
+        }
+        .checklist-progress .progress-text {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+        .checklist-progress .progress-text span { font-weight: 700; color: #7b2ff7; }
+        .checklist-progress .progress-bar {
+            height: 6px; background: #e8e8ec;
+            border-radius: 3px; overflow: hidden;
+        }
+        .checklist-progress .progress-bar .fill {
+            height: 100%;
+            background: linear-gradient(90deg, #7b2ff7, #00d4ff);
+            border-radius: 3px;
+            transition: width 0.4s ease;
+            width: 0%;
+        }
+
+        /* 简化课堂评价 */
+        .simple-eval { max-width: 600px; }
+        .simple-row {
+            display: flex;
+            align-items: center;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .simple-row .label {
+            width: 120px;
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--text);
+            flex-shrink: 0;
+        }
+        .simple-row .slider-wrap {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .simple-row .slider-wrap input[type="range"] {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 5px;
+            border-radius: 3px;
+            background: linear-gradient(90deg, #7b2ff7, #00d4ff);
+            outline: none;
+        }
+        .simple-row .slider-wrap input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px; height: 16px;
+            border-radius: 50%;
+            background: #7b2ff7;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(123,47,247,0.3);
+        }
+        .simple-row .slider-wrap .score-display {
+            width: 36px;
+            font-size: 15px;
+            font-weight: 700;
+            color: #7b2ff7;
+            text-align: right;
+        }
+        .simple-total {
+            margin-top: 16px;
+            padding: 16px 20px;
+            background: linear-gradient(135deg, rgba(123,47,247,0.1), rgba(0,212,255,0.06));
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .simple-total .total-label { font-size: 15px; color: var(--text-muted); }
+        .simple-total .total-value { font-size: 24px; font-weight: 700; color: #7b2ff7; }
+        .simple-total .total-grade {
+            font-size: 16px;
+            padding: 3px 14px;
+            border-radius: 18px;
+            font-weight: 600;
+        }
+        .simple-total .total-grade.grade-a { background: #e6f9ee; color: #00d46a; }
+        .simple-total .total-grade.grade-b { background: #f0ecff; color: #7b2ff7; }
+        .simple-total .total-grade.grade-c { background: #fef3e0; color: #f39c12; }
+        .simple-total .total-grade.grade-d { background: #fde8e8; color: #e74c3c; }
+
+        /* ===== 登录面板 ===== */
+        .overlay {
+            position: fixed; inset: 0; z-index: 500;
+            background: rgba(0,0,0,0.65);
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.35s;
+        }
+        .overlay.open { opacity: 1; pointer-events: auto; }
+
+        .side-panel {
+            position: fixed; top: 0; right: -400px;
+            width: 380px; height: 100vh; z-index: 501;
+            background: var(--bg-card);
+            box-shadow: -8px 0 40px rgba(0,0,0,0.15);
+            transition: right 0.4s cubic-bezier(0.22,1,0.36,1);
+            display: flex; flex-direction: column;
+            padding: 32px 28px;
+        }
+        .side-panel.open { right: 0; }
+
+        .side-panel .close-btn {
+            align-self: flex-end;
+            width: 36px; height: 36px;
+            border: none; background: var(--border);
+            border-radius: 50%; cursor: pointer;
+            font-size: 18px; color: var(--text-muted);
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s;
+        }
+        .side-panel .close-btn:hover { background: #e0e0e0; color: #333; }
+
+        .side-panel .panel-title { font-size: 22px; font-weight: 700; color: #fff; margin: 24px 0 4px; }
+        .side-panel .panel-sub { font-size: 13px; color: var(--text-muted); }
+
+        .side-panel .form-group { margin-bottom: 16px; }
+        .side-panel .form-group label {
+            display: block; font-size: 13px; font-weight: 600;
+            color: var(--text-muted); margin-bottom: 5px;
+        }
+        .side-panel .form-group input {
+            width: 100%; padding: 11px 14px;
+            border: 1.5px solid var(--border); border-radius: 10px;
+            font-size: 14px; transition: border-color 0.25s;
+            outline: none; font-family: inherit;
+            background: rgba(255,255,255,0.06);
+            color: var(--text);
+        }
+        .side-panel .form-group input:focus {
+            border-color: #7b2ff7;
+            box-shadow: 0 0 0 3px rgba(123,47,247,0.1);
+        }
+
+        .side-panel .submit-btn {
+            width: 100%; padding: 12px;
+            border: none; border-radius: 10px;
+            background: linear-gradient(135deg, #7b2ff7, #00d4ff);
+            color: #fff; font-size: 15px; font-weight: 600;
+            cursor: pointer; transition: opacity 0.25s;
+            font-family: inherit; margin-top: 4px;
+        }
+        .side-panel .submit-btn:hover { opacity: 0.9; }
+
+        .side-panel .toggle-auth { text-align: center; margin-top: 14px; font-size: 13px; color: var(--text-muted); }
+        .side-panel .toggle-auth a {
+            color: #7b2ff7; text-decoration: none; font-weight: 600; cursor: pointer;
+        }
+        .side-panel .toggle-auth a:hover { text-decoration: underline; }
+
+        .side-panel .err-msg { color: #e74c3c; font-size: 12px; margin-top: 10px; text-align: center; min-height: 18px; }
+
+        .user-info {
+            display: none; flex-direction: column; align-items: center;
+            justify-content: center; flex: 1; text-align: center;
+        }
+        .user-info .big-avatar {
+            width: 72px; height: 72px; border-radius: 50%;
+            background: linear-gradient(135deg, #7b2ff7, #ff6ec7);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px; color: #fff; font-weight: bold; margin-bottom: 16px;
+        }
+        .user-info .user-name { font-size: 20px; font-weight: 700; color: var(--text); }
+        .user-info .user-account { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+        .user-info .logout-btn {
+            margin-top: 24px; padding: 10px 36px;
+            border: 1.5px solid var(--border); border-radius: 10px;
+            background: var(--bg-card-hover); cursor: pointer;
+            font-size: 13px; color: var(--text-muted); font-family: inherit;
+            transition: all 0.2s;
+        }
+        .user-info .logout-btn:hover { border-color: #e74c3c; color: #e74c3c; }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 1100px) {
+            .main-wrapper { grid-template-columns: 1fr; }
+            .sidebar-func { display: none; }
+        }
+            .content-main { padding: 16px; }
+            .feature-expanded { padding: 20px; }
+            .rubric-table { font-size: 12px; }
+            .rubric-table td, .rubric-table th { padding: 6px 4px; }
+            .rubric-table td.dim-desc { display: none; }
+            .eval-tab { padding: 6px 10px; font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-overlay" id="pageOverlay"></div>
+
+    <!-- ===== 导航栏 ===== -->
+    <nav class="navbar">
+        <div class="brand">
+            数据可视化
+            <span>教学平台</span>
+        </div>
+        <div class="nav-links">
+            <a href="教材.html">教材</a>
+            <a href="实验.html">实验</a>
+            <a href="贴吧.html">贴吧</a>
+            <a href="教学网站.html" class="active">学习中心</a>
+        </div>
+        <div class="profile" id="profileBtn">
+            <div class="avatar">S</div>
+            <span>个人中心</span>
+        </div>
+    </nav>
+
+    <!-- ===== 遮罩 + 侧边登录面板 ===== -->
+    <div class="overlay" id="overlay"></div>
+    <div class="side-panel" id="sidePanel">
+        <button class="close-btn" id="closePanel">&#10005;</button>
+
+        <div id="authFormContainer">
+            <div class="panel-title" id="authTitle">登录</div>
+            <div class="panel-sub" id="authSub">登录账号以同步学习进度</div>
+
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" id="usernameInput" placeholder="请输入用户名">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="passwordInput" placeholder="请输入密码">
+            </div>
+            <div class="form-group" id="confirmGroup" style="display:none;">
+                <label>确认密码</label>
+                <input type="password" id="confirmInput" placeholder="请再次输入密码">
+            </div>
+
+            <button class="submit-btn" id="submitBtn">登 录</button>
+            <div class="err-msg" id="errMsg"></div>
+            <div class="toggle-auth" id="toggleAuth">
+                还没有账号？<a id="toggleLink">立即注册</a>
+            </div>
+        </div>
+
+        <div class="user-info" id="userInfo">
+            <div class="big-avatar" id="userAvatar">S</div>
+            <div class="user-name" id="userDisplayName">用户</div>
+            <div class="user-account" id="userAccount">@user</div>
+            <button class="logout-btn" id="logoutBtn">退出登录</button>
+        </div>
+    </div>
+
+    <!-- ===== 主体 ===== -->
+    <div class="main-wrapper">
+
+        <!-- ===== 左侧功能区（番茄时钟+日程表） ===== -->
+        <aside class="sidebar-func">
+            <!-- 番茄时钟 -->
+            <div class="pomodoro-section">
+                <div class="section-title">&#9200; 番茄时钟</div>
+                <div class="pomodoro-display" id="pomodoroDisplay">25:00</div>
+                <div class="pomodoro-label focus" id="pomodoroLabel">专注时间</div>
+                <div class="pomodoro-controls">
+                    <button class="pomodoro-btn primary" id="pomodoroStartBtn">&#9654; 开始</button>
+                    <button class="pomodoro-btn" id="pomodoroResetBtn">&#8635; 重置</button>
+                    <button class="pomodoro-btn setting" id="pomodoroSettingBtn">&#9881;</button>
+                </div>
+                <div class="pomodoro-progress">
+                    <div class="fill" id="pomodoroFill"></div>
+                </div>
+                <!-- 时间设置 -->
+                <div class="pomodoro-settings" id="pomodoroSettings">
+                    <div class="setting-row">
+                        <span>专注时间（分）</span>
+                        <input type="number" id="focusTimeInput" min="1" max="120" value="25">
+                    </div>
+                    <div class="setting-row">
+                        <span>休息时间（分）</span>
+                        <input type="number" id="breakTimeInput" min="1" max="60" value="5">
+                    </div>
+                    <button class="save-btn" id="saveTimeSetting">保存设置</button>
+                </div>
+            </div>
+
+            <!-- 日程表 -->
+            <div class="schedule-section">
+                <div class="schedule-header">
+                    <div class="section-title">&#128467; 今日日程</div>
+                    <button class="schedule-add-btn" id="scheduleToggleInput">+</button>
+                </div>
+                <div class="schedule-list" id="scheduleList">
+                    <div class="empty-msg">还没有日程，点击 + 添加一条吧</div>
+                </div>
+                <div class="schedule-input-row" id="scheduleInputRow" style="display:none;">
+                    <input type="text" id="scheduleInput" placeholder="写一个日程..." maxlength="50">
+                    <button class="add-confirm" id="scheduleAddBtn">添加</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ===== 主内容区 ===== -->
+        <main class="content-main">
+            <div class="page-header">
+                <h1>欢迎来到数据可视化课堂</h1>
+                <p>从这里开始你的数据可视化学习之旅</p>
+            </div>
+
+            <!-- 功能板块 -->
+            <div class="feature-grid" id="featureGrid">
+                <div class="feature-card" data-target="eval">
+                    <div class="card-accent"></div>
+                    <div class="card-badge">推荐</div>
+                    <div class="card-icon">&#128203;</div>
+                    <h3>自评表</h3>
+                    <p>基于通用项目评价量表，对学习成果进行自评打分与自查</p>
+                </div>
+            </div>
+
+            <!-- 自评表展开面板 -->
+            <div class="feature-expanded" id="evalExpanded">
+                <button class="close-expanded" data-close="eval">&#10005;</button>
+                <div class="eval-container">
+                    <div class="eval-tabs">
+                        <button class="eval-tab active" data-tab="instructions">使用说明</button>
+                        <button class="eval-tab" data-tab="rubric">评价量表</button>
+                        <button class="eval-tab" data-tab="grade-scale">等级换算</button>
+                        <button class="eval-tab" data-tab="checklist">自查清单</button>
+                        <button class="eval-tab" data-tab="simple">简化课堂评价</button>
+                    </div>
+
+                    <div class="eval-content active" id="instructions-content">
+                        <div class="eval-instructions">
+                            <p>本评价量表适用于《数据可视化》教材中的各类实践任务、章项目、综合项目和学习网站作品展示。教师可根据具体任务选择全部维度或部分维度进行评价，也可将本量表作为学生自评、小组互评和教师评价的统一参考。</p>
+                            <p>本量表强调<b>"数据真实、图表合适、过程规范、表达可信、反思到位"</b>的评价导向。评价时不只关注图表是否美观，更关注学生是否能够围绕真实问题进行数据整理、图表选择、工具操作、结论解释和伦理判断。</p>
+                            <div class="highlight-box">
+                                <b>使用提示：</b>建议总分为 100 分。若用于课堂快速评价，可只保留一级维度；若用于项目式学习成果评价，建议使用完整量表。请先在"评价量表"标签页中完成各维度自评，然后查看"等级换算"了解综合表现，最后在"自查清单"中逐项确认。
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="eval-content" id="rubric-content">
+                        <div style="overflow-x:auto;">
+                            <table class="rubric-table">
+                                <thead>
+                                    <tr>
+                                        <th>评价维度</th>
+                                        <th>权重</th>
+                                        <th>A (优秀)</th>
+                                        <th>B (良好)</th>
+                                        <th>C (合格)</th>
+                                        <th>D (待改进)</th>
+                                        <th>自评</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="dim-name">问题意识与任务理解</td>
+                                        <td class="dim-weight">10分</td>
+                                        <td class="dim-desc">能准确理解任务情境，提出具体、真实、可用数据回答的问题，明确分析对象和读者需求</td>
+                                        <td class="dim-desc">能理解任务要求，提出较清楚的问题，基本符合数据分析方向</td>
+                                        <td class="dim-desc">能提出问题，但问题较宽泛，分析目标不够明确</td>
+                                        <td class="dim-desc">未能明确问题，任务理解偏差，难以开展有效分析</td>
+                                        <td class="dim-score"><select onchange="calcRubricTotal()" class="rubric-select" data-weight="10"><option value="">选等级</option><option value="100">A</option><option value="88">B</option><option value="67">C</option><option value="50">D</option></select></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="dim-name">数据来源与数据规范</td>
+                                        <td class="dim-weight">15分</td>
+                                        <td class="dim-desc">数据来源明确可信，字段含义、单位和时间范围说明清楚；能识别并处理重复、缺失、异常和格式不一致等问题</td>
+                                        <td class="dim-desc">数据来源基本清楚，完成主要数据整理，少量字段说明或清洗记录不够完整</td>
+                                        <td class="dim-desc">数据基本可用，但清洗过程简单，存在部分格式或说明问题</td>
+                                        <td class="dim-desc">数据来源不明、结构混乱或未进行必要清洗，影响分析结果</td>
+                                        <td class="dim-score"><select onchange="calcRubricTotal()" class="rubric-select" data-weight="15"><option value="">选等级</option><option value="100">A</option><option value="88">B</option><option value="67">C</option><option value="50">D</option></select></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="dim-name">图表选择与视觉编码</td>
+                                        <td class="dim-weight">15分</td>
+                                        <td class="dim-desc">能根据数据类型和分析目的选择合适图表，视觉通道使用准确，图表能有效呈现比较、趋势、分布、关联或空间模式</td>
+                                        <td class="dim-desc">图表类型基本合适，能表达主要信息，个别视觉编码或图表选择可优化</td>
+                                        <td class="dim-desc">图表能展示部分数据，但与分析目的匹配度一般，存在信息表达不足</td>
+                                        <td class="dim-desc">图表类型选择不当，视觉编码混乱，难以支持分析任务</td>
+                                        <td class="dim-score"><select onchange="calcRubricTotal()" class="rubric-select" data-weight="15"><option value="">选等级</option><option value="100">A</option><option value="88">B</option><option value="67">C</option><option value="50">D</option></select></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="dim-name">工具操作与技术实现</td>
+                                        <td class="dim-weight">15分</td>
+                                        <td class="dim-desc">能熟练使用 Excel、Python、Tableau、AI 工具或其他可视化工具完成数据处理和图表制作，操作过程规范，可复现</td>
+                                        <td class="dim-desc">能完成主要工具操作，作品基本可复现，少量步骤记录不够完整</td>
+                                        <td class="dim-desc">能完成基础操作，但依赖模板较多，复现性或规范性不足</td>
+                                        <td class="dim-desc">工具使用不熟练，关键步骤缺失，作品难以复现或运行</td>
+                                        <td class="dim-score"><select onchange="calcRubricTotal()" class="rubric-select" data-weight="15"><option value="">选等级</option><option value="100">A</option><option value="88">B</option><option value="67">C</option><option value="50">D</option></select></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="dim-name">图表规范与呈现质量</td>
+                                        <td class="dim-weight">15分</td>
+                                        <td class="dim-desc">图表标题、坐标轴、单位、图例、标签完整清楚；配色合理，版式整洁，能体现高信噪比和数据墨水比原则</td>
+                                        <td class="dim-desc">图表整体清晰，主要元素完整，少量字体、配色、布局或标注仍可优化</td>
+                                        <td class="dim-desc">图表基本可读，但存在默认样式较多、标签重叠、单位不清等问题</td>
+                                        <td class="dim-desc">图表混乱或存在明显误导，标题、单位、坐标轴、图例等关键元素缺失</td>
+                                        <td class="dim-score"><select onchange="calcRubricTotal()" class="rubric-select" data-weight="15"><option value="">选等级</option><option value="100">A</option><option value="88">B</option><option value="67">C</option><option value="50">D</option></select></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="dim-name">数据解释与结论可信度</td>
+                                        <td class="dim-weight">15分</td>
+                                        <td class="dim-desc">能基于图表和数据提出有证据支持的结论，表达准确克制，能说明样本范围、局限和不确定性</td>
+                                        <td class="dim-desc">主要结论有数据依据，表达基本准确，局限说明略简单</td>
+                                        <td class="dim-desc">能描述图表现象，但解释较浅，部分结论证据不足</td>
+                                        <td class="dim-desc">结论与数据不一致，存在夸大、误导或无依据判断</td>
+                                        <td class="dim-score"><select onchange="calcRubricTotal()" class="rubric-select" data-weight="15"><option value="">选等级</option><option value="100">A</option><option value="88">B</option><option value="67">C</option><option value="50">D</option></select></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="dim-name">伦理意识与责任表达</td>
+                                        <td class="dim-weight">10分</td>
+                                        <td class="dim-desc">能主动关注数据真实性、隐私保护、AI 生成风险和视觉误导问题，处理方式合规，责任边界清楚</td>
+                                        <td class="dim-desc">能识别主要伦理风险，基本做到不编造数据、不泄露隐私、不夸大结论</td>
+                                        <td class="dim-desc">有一定伦理意识，但对隐私、AI 输出或视觉误导的检查不够充分</td>
+                                        <td class="dim-desc">忽视伦理要求，存在编造数据、泄露隐私或误导性表达风险</td>
+                                        <td class="dim-score"><select onchange="calcRubricTotal()" class="rubric-select" data-weight="10"><option value="">选等级</option><option value="100">A</option><option value="88">B</option><option value="67">C</option><option value="50">D</option></select></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="dim-name">过程记录与反思改进</td>
+                                        <td class="dim-weight">5分</td>
+                                        <td class="dim-desc">能完整记录数据处理、图表制作、工具使用、修改迭代和个人反思，能提出具体改进方向</td>
+                                        <td class="dim-desc">有过程记录和反思，能说明主要修改内容</td>
+                                        <td class="dim-desc">记录较简单，反思较笼统</td>
+                                        <td class="dim-desc">缺少过程记录和反思，无法说明作品如何完成</td>
+                                        <td class="dim-score"><select onchange="calcRubricTotal()" class="rubric-select" data-weight="5"><option value="">选等级</option><option value="100">A</option><option value="88">B</option><option value="67">C</option><option value="50">D</option></select></td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr class="rubric-total-row">
+                                        <td colspan="6" style="text-align:right;padding-right:20px;">总分：</td>
+                                        <td class="total-value" id="rubricTotal">0</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="eval-content" id="grade-scale-content">
+                        <p style="font-size:14px;color:#888;margin-bottom:16px;">根据自评总分，查看对应的综合表现等级</p>
+                        <div class="grade-grid">
+                            <div class="grade-level lv-a" id="grade-excellent">
+                                <div class="grade-name">优秀</div>
+                                <div class="grade-range">90 - 100 分</div>
+                                <div class="grade-desc">问题明确，数据真实规范，图表选择恰当，工具使用熟练，结论可信，作品具有展示价值</div>
+                            </div>
+                            <div class="grade-level lv-b" id="grade-good">
+                                <div class="grade-name">良好</div>
+                                <div class="grade-range">75 - 89 分</div>
+                                <div class="grade-desc">能完成主要任务，图表和分析基本有效，个别环节仍可进一步优化</div>
+                            </div>
+                            <div class="grade-level lv-c" id="grade-pass">
+                                <div class="grade-name">合格</div>
+                                <div class="grade-range">60 - 74 分</div>
+                                <div class="grade-desc">完成基础要求，但数据处理、图表规范、结论深度或过程记录存在不足</div>
+                            </div>
+                            <div class="grade-level lv-d" id="grade-fail">
+                                <div class="grade-name">待改进</div>
+                                <div class="grade-range">60 分以下</div>
+                                <div class="grade-desc">关键任务未完成，数据、图表、结论或伦理规范存在明显问题，需要重新修改</div>
+                            </div>
+                        </div>
+                        <div class="current-grade-display" id="currentGradeDisplay">
+                            当前总分：<strong id="gradeTotalDisplay">0</strong> 分 — 请先在"评价量表"中完成自评
+                        </div>
+                    </div>
+
+                    <div class="eval-content" id="checklist-content">
+                        <p style="font-size:14px;color:#888;margin-bottom:16px;">在提交作品前，逐项确认以下自查项目</p>
+                        <div class="checklist" id="checklistContainer">
+                            <label class="checklist-item"><input type="checkbox"> 我是否明确写出了要研究的问题？</label>
+                            <label class="checklist-item"><input type="checkbox"> 我的数据来源是否清楚可信？</label>
+                            <label class="checklist-item"><input type="checkbox"> 我是否说明了字段含义、单位和时间范围？</label>
+                            <label class="checklist-item"><input type="checkbox"> 我是否处理了重复值、缺失值、异常值或格式问题？</label>
+                            <label class="checklist-item"><input type="checkbox"> 我选择的图表是否适合当前数据和问题？</label>
+                            <label class="checklist-item"><input type="checkbox"> 图表标题、坐标轴、单位、图例是否完整？</label>
+                            <label class="checklist-item"><input type="checkbox"> 图表配色和版式是否清晰，不过度装饰？</label>
+                            <label class="checklist-item"><input type="checkbox"> 我的结论是否都能在数据或图表中找到证据？</label>
+                            <label class="checklist-item"><input type="checkbox"> 我是否避免把相关关系说成因果关系？</label>
+                            <label class="checklist-item"><input type="checkbox"> 我是否检查了隐私信息和敏感数据？</label>
+                            <label class="checklist-item"><input type="checkbox"> 如果使用 AI，我是否检查了 AI 是否编造数据或代码错误？</label>
+                            <label class="checklist-item"><input type="checkbox"> 我是否记录了修改过程和反思？</label>
+                        </div>
+                        <div class="checklist-progress">
+                            <div class="progress-text">完成进度：<span id="checklistCount">0</span> / 12</div>
+                            <div class="progress-bar"><div class="fill" id="checklistFill"></div></div>
+                        </div>
+                    </div>
+
+                    <div class="eval-content" id="simple-content">
+                        <p style="font-size:14px;color:#888;margin-bottom:8px;">课堂快速评价，拖动滑块为各项目打分（满分100）</p>
+                        <div class="simple-eval">
+                            <div class="simple-row">
+                                <span class="label">问题明确</span>
+                                <div class="slider-wrap">
+                                    <input type="range" min="0" max="100" value="0" class="simple-slider" data-display="s1">
+                                    <span class="score-display" id="s1">0</span>
+                                </div>
+                            </div>
+                            <div class="simple-row">
+                                <span class="label">数据规范</span>
+                                <div class="slider-wrap">
+                                    <input type="range" min="0" max="100" value="0" class="simple-slider" data-display="s2">
+                                    <span class="score-display" id="s2">0</span>
+                                </div>
+                            </div>
+                            <div class="simple-row">
+                                <span class="label">图表合适</span>
+                                <div class="slider-wrap">
+                                    <input type="range" min="0" max="100" value="0" class="simple-slider" data-display="s3">
+                                    <span class="score-display" id="s3">0</span>
+                                </div>
+                            </div>
+                            <div class="simple-row">
+                                <span class="label">表达清晰</span>
+                                <div class="slider-wrap">
+                                    <input type="range" min="0" max="100" value="0" class="simple-slider" data-display="s4">
+                                    <span class="score-display" id="s4">0</span>
+                                </div>
+                            </div>
+                            <div class="simple-row">
+                                <span class="label">结论可信</span>
+                                <div class="slider-wrap">
+                                    <input type="range" min="0" max="100" value="0" class="simple-slider" data-display="s5">
+                                    <span class="score-display" id="s5">0</span>
+                                </div>
+                            </div>
+                            <div class="simple-row">
+                                <span class="label">反思完整</span>
+                                <div class="slider-wrap">
+                                    <input type="range" min="0" max="100" value="0" class="simple-slider" data-display="s6">
+                                    <span class="score-display" id="s6">0</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="simple-total">
+                            <span class="total-label">总分</span>
+                            <span class="total-value" id="simpleTotal">0</span>
+                            <span class="total-grade" id="simpleGradeDisplay">未评分</span>
+                        </div>
+                        <p style="font-size:12px;color:#aaa;margin-top:8px;text-align:center;">各项满分100，总分按6项求和</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+    </div>
+
+    <script>
+        // ===== 1. 用户系统 =====
+        const USERS_KEY = 'viz_users';
+        const CURRENT_USER_KEY = 'viz_current_user';
+
+        function getUsers() {
+            try { return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; }
+            catch { return {}; }
+        }
+        function saveUsers(users) { localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
+        function getCurrentUser() { return localStorage.getItem(CURRENT_USER_KEY); }
+        function setCurrentUser(username) {
+            if (username) localStorage.setItem(CURRENT_USER_KEY, username);
+            else localStorage.removeItem(CURRENT_USER_KEY);
+        }
+
+        const profileBtn = document.getElementById('profileBtn');
+        const sidePanel = document.getElementById('sidePanel');
+        const overlay = document.getElementById('overlay');
+        const closePanel = document.getElementById('closePanel');
+
+        const authFormContainer = document.getElementById('authFormContainer');
+        const userInfo = document.getElementById('userInfo');
+        const authTitle = document.getElementById('authTitle');
+        const authSub = document.getElementById('authSub');
+        const usernameInput = document.getElementById('usernameInput');
+        const passwordInput = document.getElementById('passwordInput');
+        const confirmGroup = document.getElementById('confirmGroup');
+        const confirmInput = document.getElementById('confirmInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const errMsg = document.getElementById('errMsg');
+        const toggleAuth = document.getElementById('toggleAuth');
+        const toggleLink = document.getElementById('toggleLink');
+        const userAvatar = document.getElementById('userAvatar');
+        const userDisplayName = document.getElementById('userDisplayName');
+        const userAccount = document.getElementById('userAccount');
+        const logoutBtn = document.getElementById('logoutBtn');
+
+        let isRegisterMode = false;
+
+        function setMode(register) {
+            isRegisterMode = register;
+            if (register) {
+                authTitle.textContent = '注册';
+                authSub.textContent = '创建账号，开启学习之旅';
+                submitBtn.textContent = '注 册';
+                toggleLink.textContent = '返回登录';
+                toggleAuth.innerHTML = '已有账号？<a id="toggleLink">返回登录</a>';
+                confirmGroup.style.display = 'block';
+            } else {
+                authTitle.textContent = '登录';
+                authSub.textContent = '登录账号以同步学习进度';
+                submitBtn.textContent = '登 录';
+                toggleLink.textContent = '立即注册';
+                toggleAuth.innerHTML = '还没有账号？<a id="toggleLink">立即注册</a>';
+                confirmGroup.style.display = 'none';
+            }
+            errMsg.textContent = '';
+            document.getElementById('toggleLink').addEventListener('click', function(e) {
+                e.preventDefault();
+                setMode(!isRegisterMode);
+            });
+        }
+
+        function handleSubmit() {
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value;
+            if (!username || !password) { errMsg.textContent = '请填写用户名和密码'; return; }
+            if (username.length < 2) { errMsg.textContent = '用户名至少2个字符'; return; }
+            const users = getUsers();
+            if (isRegisterMode) {
+                const confirm = confirmInput.value;
+                if (password !== confirm) { errMsg.textContent = '两次密码输入不一致'; return; }
+                if (password.length < 3) { errMsg.textContent = '密码至少3个字符'; return; }
+                if (users[username]) { errMsg.textContent = '用户名已存在，请直接登录'; return; }
+                users[username] = { password, created: Date.now() };
+                saveUsers(users);
+            } else {
+                if (!users[username]) { errMsg.textContent = '用户不存在，请先注册'; return; }
+                if (users[username].password !== password) { errMsg.textContent = '密码错误'; return; }
+            }
+            setCurrentUser(username);
+            usernameInput.value = ''; passwordInput.value = ''; confirmInput.value = '';
+            errMsg.textContent = '';
+            updateUserUI();
+        }
+
+        function updateUserUI() {
+            const currentUser = getCurrentUser();
+            if (currentUser) {
+                authFormContainer.style.display = 'none';
+                userInfo.style.display = 'flex';
+                const initial = currentUser.charAt(0).toUpperCase();
+                userAvatar.textContent = initial;
+                userDisplayName.textContent = currentUser;
+                userAccount.textContent = '@' + currentUser;
+                document.querySelector('.navbar .avatar').textContent = initial;
+            } else {
+                authFormContainer.style.display = 'block';
+                userInfo.style.display = 'none';
+                document.querySelector('.navbar .avatar').textContent = 'S';
+                setMode(false);
+            }
+        }
+
+        function openPanel() {
+            const currentUser = getCurrentUser();
+            if (!currentUser) setMode(false);
+            sidePanel.classList.add('open');
+            overlay.classList.add('open');
+        }
+        function closePanelFn() {
+            sidePanel.classList.remove('open');
+            overlay.classList.remove('open');
+            errMsg.textContent = '';
+        }
+
+        profileBtn.addEventListener('click', openPanel);
+        closePanel.addEventListener('click', closePanelFn);
+        overlay.addEventListener('click', closePanelFn);
+        submitBtn.addEventListener('click', handleSubmit);
+        document.getElementById('toggleLink').addEventListener('click', function(e) {
+            e.preventDefault();
+            setMode(!isRegisterMode);
+        });
+        logoutBtn.addEventListener('click', function() {
+            setCurrentUser(null);
+            updateUserUI();
+            closePanelFn();
+        });
+        passwordInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleSubmit(); });
+        confirmInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleSubmit(); });
+        updateUserUI();
+
+        // ===== 2. 功能板块展开/收起 =====
+        const featureGrid = document.getElementById('featureGrid');
+        let currentExpanded = null;
+
+        document.querySelectorAll('.feature-card').forEach(card => {
+            card.addEventListener('click', function() {
+                const target = this.dataset.target;
+                const panel = document.getElementById(target + 'Expanded');
+                if (!panel) return;
+                featureGrid.classList.add('collapsed');
+                panel.classList.add('open');
+                currentExpanded = panel;
+                panel.scrollTop = 0;
+            });
+        });
+
+        document.querySelectorAll('.close-expanded').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const panel = this.closest('.feature-expanded');
+                panel.classList.remove('open');
+                featureGrid.classList.remove('collapsed');
+                currentExpanded = null;
+            });
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && currentExpanded) {
+                currentExpanded.classList.remove('open');
+                featureGrid.classList.remove('collapsed');
+                currentExpanded = null;
+            }
+        });
+
+        // ===== 3. 功能板块标签切换（按面板作用域） =====
+        document.querySelectorAll('.feature-expanded').forEach(panel => {
+            const tabs = panel.querySelectorAll('.eval-tab');
+            const contents = panel.querySelectorAll('.eval-content');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    contents.forEach(c => c.classList.remove('active'));
+                    this.classList.add('active');
+                    const target = this.dataset.tab;
+                    const targetEl = panel.querySelector('#' + target + '-content');
+                    if (targetEl) targetEl.classList.add('active');
+                });
+            });
+        });
+
+        // ===== 4. 自评表 - 评分计算 =====
+        function calcRubricTotal() {
+            const selects = document.querySelectorAll('.rubric-select');
+            let total = 0;
+            selects.forEach(sel => {
+                const weight = parseFloat(sel.dataset.weight);
+                const val = parseFloat(sel.value);
+                if (val) total += val * weight / 100;
+            });
+            total = Math.round(total);
+
+            document.getElementById('rubricTotal').textContent = total;
+
+            document.querySelectorAll('.grade-level').forEach(g => g.classList.remove('active'));
+            let gradeText = '请先在"评价量表"中完成自评';
+            if (total >= 90) {
+                document.getElementById('grade-excellent').classList.add('active');
+                gradeText = '优秀 — 作品具有展示价值';
+            } else if (total >= 75) {
+                document.getElementById('grade-good').classList.add('active');
+                gradeText = '良好 — 个别环节仍可进一步优化';
+            } else if (total >= 60) {
+                document.getElementById('grade-pass').classList.add('active');
+                gradeText = '合格 — 部分方面存在不足';
+            } else if (total > 0) {
+                document.getElementById('grade-fail').classList.add('active');
+                gradeText = '待改进 — 需要重新修改';
+            }
+            document.getElementById('gradeTotalDisplay').textContent = total;
+            document.getElementById('currentGradeDisplay').innerHTML =
+                '当前总分：<strong>' + total + '</strong> 分 — ' + gradeText;
+
+            try {
+                const scores = {};
+                selects.forEach(sel => { scores[sel.dataset.weight] = sel.value; });
+                localStorage.setItem('viz_rubric_scores', JSON.stringify(scores));
+            } catch(e) {}
+        }
+
+        function loadRubricScores() {
+            try {
+                const data = localStorage.getItem('viz_rubric_scores');
+                if (data) {
+                    const scores = JSON.parse(data);
+                    document.querySelectorAll('.rubric-select').forEach(sel => {
+                        const w = sel.dataset.weight;
+                        if (scores[w] !== undefined) sel.value = scores[w];
+                    });
+                    calcRubricTotal();
+                }
+            } catch(e) {}
+        }
+        loadRubricScores();
+
+        // ===== 5. 自评表 - 自查清单 =====
+        const checklistItems = document.querySelectorAll('.checklist-item input[type="checkbox"]');
+        checklistItems.forEach(cb => {
+            cb.addEventListener('change', function() {
+                const parent = this.closest('.checklist-item');
+                if (this.checked) parent.classList.add('checked');
+                else parent.classList.remove('checked');
+
+                const checked = document.querySelectorAll('.checklist-item input[type="checkbox"]:checked').length;
+                const total = checklistItems.length;
+                document.getElementById('checklistCount').textContent = checked;
+                document.getElementById('checklistFill').style.width = (checked / total * 100) + '%';
+
+                try {
+                    const states = {};
+                    checklistItems.forEach((c, i) => { states[i] = c.checked; });
+                    localStorage.setItem('viz_checklist', JSON.stringify(states));
+                } catch(e) {}
+            });
+        });
+
+        function loadChecklistState() {
+            try {
+                const data = localStorage.getItem('viz_checklist');
+                if (data) {
+                    const states = JSON.parse(data);
+                    checklistItems.forEach((c, i) => {
+                        if (states[i]) {
+                            c.checked = true;
+                            c.closest('.checklist-item').classList.add('checked');
+                        }
+                    });
+                    const checked = document.querySelectorAll('.checklist-item input[type="checkbox"]:checked').length;
+                    document.getElementById('checklistCount').textContent = checked;
+                    document.getElementById('checklistFill').style.width = (checked / checklistItems.length * 100) + '%';
+                }
+            } catch(e) {}
+        }
+        loadChecklistState();
+
+        // ===== 6. 自评表 - 简化课堂评价 =====
+        document.querySelectorAll('.simple-slider').forEach(slider => {
+            const display = document.getElementById(slider.dataset.display);
+            display.textContent = slider.value;
+
+            slider.addEventListener('input', function() {
+                display.textContent = this.value;
+                calcSimpleTotal();
+            });
+        });
+
+        function calcSimpleTotal() {
+            const sliders = document.querySelectorAll('.simple-slider');
+            let total = 0;
+            sliders.forEach(s => { total += parseInt(s.value); });
+            document.getElementById('simpleTotal').textContent = total;
+
+            const avg = Math.round(total / sliders.length);
+            const gradeDisplay = document.getElementById('simpleGradeDisplay');
+            let gradeText = '', gradeClass = '';
+            if (avg >= 90) { gradeText = '优秀'; gradeClass = 'grade-a'; }
+            else if (avg >= 75) { gradeText = '良好'; gradeClass = 'grade-b'; }
+            else if (avg >= 60) { gradeText = '合格'; gradeClass = 'grade-c'; }
+            else if (avg > 0) { gradeText = '待改进'; gradeClass = 'grade-d'; }
+            else { gradeText = '未评分'; gradeClass = ''; }
+
+            gradeDisplay.textContent = gradeText;
+            gradeDisplay.className = 'total-grade' + (gradeClass ? ' ' + gradeClass : '');
+        }
+
+        // ===== 7. 番茄时钟 =====
+        const pomodoro = {
+            state: 'idle',
+            mode: 'focus',
+            focusTime: 25 * 60,
+            breakTime: 5 * 60,
+            remaining: 25 * 60,
+            interval: null,
+
+            display() {
+                const mins = Math.floor(this.remaining / 60);
+                const secs = this.remaining % 60;
+                document.getElementById('pomodoroDisplay').textContent =
+                    String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+
+                const label = document.getElementById('pomodoroLabel');
+                if (this.mode === 'focus') {
+                    label.textContent = '专注时间';
+                    label.className = 'pomodoro-label focus';
+                } else {
+                    label.textContent = '休息时间';
+                    label.className = 'pomodoro-label break';
+                }
+
+                const total = this.mode === 'focus' ? this.focusTime : this.breakTime;
+                const pct = ((total - this.remaining) / total * 100);
+                document.getElementById('pomodoroFill').style.width = pct + '%';
+            },
+
+            start() {
+                if (this.state === 'running') return;
+                this.state = 'running';
+                const btn = document.getElementById('pomodoroStartBtn');
+                btn.innerHTML = '&#9208; 暂停';
+                btn.className = 'pomodoro-btn primary running';
+
+                this.interval = setInterval(() => {
+                    this.remaining--;
+                    this.display();
+                    if (this.remaining <= 0) {
+                        this.mode = this.mode === 'focus' ? 'break' : 'focus';
+                        this.remaining = this.mode === 'focus' ? this.focusTime : this.breakTime;
+                        this.display();
+                        if ('Notification' in window && Notification.permission === 'granted') {
+                            new Notification('番茄时钟', {
+                                body: this.mode === 'break' ? '专注时间结束，休息一下吧！' : '休息结束，开始专注！'
+                            });
+                        } else if ('Notification' in window && Notification.permission !== 'denied') {
+                            Notification.requestPermission();
+                        }
+                    }
+                }, 1000);
+            },
+
+            pause() {
+                this.state = 'paused';
+                clearInterval(this.interval);
+                const btn = document.getElementById('pomodoroStartBtn');
+                btn.innerHTML = '&#9654; 继续';
+                btn.className = 'pomodoro-btn primary paused';
+            },
+
+            reset() {
+                clearInterval(this.interval);
+                this.state = 'idle';
+                this.mode = 'focus';
+                this.remaining = this.focusTime;
+                this.display();
+                const btn = document.getElementById('pomodoroStartBtn');
+                btn.innerHTML = '&#9654; 开始';
+                btn.className = 'pomodoro-btn primary';
+                document.getElementById('pomodoroFill').style.width = '0%';
+            }
+        };
+
+        document.getElementById('pomodoroStartBtn').addEventListener('click', function() {
+            if (pomodoro.state === 'running') pomodoro.pause();
+            else pomodoro.start();
+        });
+        document.getElementById('pomodoroResetBtn').addEventListener('click', function() {
+            pomodoro.reset();
+        });
+        pomodoro.display();
+
+        // ===== 番茄时钟 - 设置面板 =====
+        document.getElementById('pomodoroSettingBtn').addEventListener('click', function() {
+            const panel = document.getElementById('pomodoroSettings');
+            panel.classList.toggle('open');
+        });
+
+        document.getElementById('saveTimeSetting').addEventListener('click', function() {
+            const focusMin = parseInt(document.getElementById('focusTimeInput').value) || 25;
+            const breakMin = parseInt(document.getElementById('breakTimeInput').value) || 5;
+            pomodoro.focusTime = Math.max(1, Math.min(120, focusMin)) * 60;
+            pomodoro.breakTime = Math.max(1, Math.min(60, breakMin)) * 60;
+
+            if (pomodoro.state === 'idle') {
+                pomodoro.remaining = pomodoro.focusTime;
+                pomodoro.display();
+                document.getElementById('pomodoroFill').style.width = '0%';
+            }
+
+            document.getElementById('pomodoroSettings').classList.remove('open');
+
+            // 保存设置
+            try {
+                localStorage.setItem('viz_pomodoro_settings', JSON.stringify({
+                    focus: focusMin,
+                    break: breakMin
+                }));
+            } catch(e) {}
+        });
+
+        // 加载保存的时间设置
+        function loadPomodoroSettings() {
+            try {
+                const data = localStorage.getItem('viz_pomodoro_settings');
+                if (data) {
+                    const settings = JSON.parse(data);
+                    if (settings.focus) {
+                        document.getElementById('focusTimeInput').value = settings.focus;
+                        pomodoro.focusTime = settings.focus * 60;
+                        pomodoro.remaining = settings.focus * 60;
+                    }
+                    if (settings.break) {
+                        document.getElementById('breakTimeInput').value = settings.break;
+                        pomodoro.breakTime = settings.break * 60;
+                    }
+                    pomodoro.display();
+                }
+            } catch(e) {}
+        }
+        loadPomodoroSettings();
+
+        // ===== 8. 日程表 =====
+        let scheduleItems = [];
+        let scheduleIdCounter = 0;
+
+        function addScheduleItem(text) {
+            const item = { id: ++scheduleIdCounter, text: text, done: false };
+            scheduleItems.push(item);
+            renderSchedule();
+            saveSchedule();
+        }
+
+        function toggleScheduleItem(id) {
+            const item = scheduleItems.find(i => i.id === id);
+            if (item) { item.done = !item.done; renderSchedule(); saveSchedule(); }
+        }
+
+        function deleteScheduleItem(id) {
+            scheduleItems = scheduleItems.filter(i => i.id !== id);
+            renderSchedule();
+            saveSchedule();
+        }
+
+        function escapeHtml(text) {
+            const d = document.createElement('div');
+            d.textContent = text;
+            return d.innerHTML;
+        }
+
+        function renderSchedule() {
+            const list = document.getElementById('scheduleList');
+            if (scheduleItems.length === 0) {
+                list.innerHTML = '<div class="empty-msg">还没有日程，点击 + 添加一条吧</div>';
+                return;
+            }
+            list.innerHTML = scheduleItems.map(item => `
+                <div class="schedule-item ${item.done ? 'done' : ''}">
+                    <div class="checkbox" onclick="toggleScheduleItem(${item.id})"></div>
+                    <span class="text">${escapeHtml(item.text)}</span>
+                    <button class="delete-btn" onclick="deleteScheduleItem(${item.id})">&#10005;</button>
+                </div>
+            `).join('');
+        }
+
+        function saveSchedule() {
+            try { localStorage.setItem('viz_schedule', JSON.stringify(scheduleItems)); } catch(e) {}
+        }
+
+        function loadSchedule() {
+            try {
+                const data = localStorage.getItem('viz_schedule');
+                if (data) {
+                    scheduleItems = JSON.parse(data);
+                    scheduleIdCounter = scheduleItems.length;
+                    renderSchedule();
+                }
+            } catch(e) { scheduleItems = []; }
+        }
+
+        document.getElementById('scheduleToggleInput').addEventListener('click', function() {
+            const row = document.getElementById('scheduleInputRow');
+            if (row.style.display === 'none' || row.style.display === '') {
+                row.style.display = 'flex';
+                document.getElementById('scheduleInput').focus();
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        document.getElementById('scheduleAddBtn').addEventListener('click', function() {
+            const input = document.getElementById('scheduleInput');
+            const text = input.value.trim();
+            if (text) {
+                addScheduleItem(text);
+                input.value = '';
+                document.getElementById('scheduleInputRow').style.display = 'none';
+            }
+        });
+
+        document.getElementById('scheduleInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') { document.getElementById('scheduleAddBtn').click(); }
+        });
+
+        loadSchedule();
+
+        // ===== 页面平滑过渡 =====
+        document.body.classList.add('page-in');
+        var pageOverlay = document.getElementById('pageOverlay');
+        document.querySelectorAll('.nav-links a, .brand').forEach(function(el) {
+            var href = el.getAttribute('href');
+            if (href && !href.startsWith('#') && href !== '' && !href.startsWith('http')) {
+                el.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    pageOverlay.classList.add('active');
+                    setTimeout(function() { window.location.href = href; }, 250);
+                });
+            }
+        });
+
+        console.log('教学网站首页重构完成');
+    </script>
+</body>
+</html>
